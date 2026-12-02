@@ -1,5 +1,5 @@
 // アプリの入口: 多重起動を防ぎ(2 つ目は先の方の窓を前に出して終わる)、部品(AppHost)・トレイ(P1)・メインの画面(P2)を作る。
-// 起動の引数に --tray(自動起動)があればトレイだけで始める。× はトレイにしまい、トレイの「終了」で本当に終わる。
+// 起動の引数に --tray(自動起動)があればトレイだけで始める(起動画面も出さない)。× はトレイにしまい、トレイの「終了」で本当に終わる。
 // 終わる時に Bye(shutdown)・接点の取り消し・reverse --remove を済ませる(AppHost.DisposeAsync)。1 秒ごとに AppHost.Sample を呼ぶ。
 using System.Reflection;
 using System.Windows;
@@ -32,6 +32,14 @@ public partial class App : Application
             return;
         }
 
+        // 起動画面: 普通に開いたときだけ(自動起動の --tray では出さない)。メインの窓が描き終えたら消す
+        SplashScreen? splash = null;
+        if (ShowsSplash(e.Args))
+        {
+            splash = new SplashScreen(typeof(App).Assembly, SplashResource);
+            splash.Show(autoClose: false, topMost: false);
+        }
+
         var host = _host = new AppHost();
         Strings.UseLanguage(host.Settings.Language); // 窓を作る前に 1 回だけ(次の起動から変わる)
         _main = new MainWindow(host);
@@ -44,11 +52,18 @@ public partial class App : Application
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _timer.Tick += (_, _) => host.Sample();
         _timer.Start();
-        if (!e.Args.Contains(StartupRegistration.TrayArgument))
+        if (splash is not null)
         {
+            _main.ContentRendered += (_, _) => splash.Close(TimeSpan.FromMilliseconds(250));
             _main.ShowAndActivate();
         }
     }
+
+    /// <summary>起動画面の絵(Resource)。</summary>
+    internal const string SplashResource = "Assets/splash-card.png";
+
+    /// <summary>起動画面を出すか。--tray(Windows の起動時の自動起動)ではトレイだけで始めるので出さない。窓を出すかどうかも同じ判定。</summary>
+    internal static bool ShowsSplash(IEnumerable<string> args) => !args.Contains(StartupRegistration.TrayArgument);
 
     private void ShowMain() => _main?.ShowAndActivate();
 

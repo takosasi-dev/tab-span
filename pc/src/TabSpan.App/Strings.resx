@@ -46,6 +46,7 @@
   <data name="Monitor_Virtual" xml:space="preserve"><value>仮想</value></data>
   <data name="Monitor_Extend" xml:space="preserve"><value>拡張</value></data>
   <data name="Monitor_Detached" xml:space="preserve"><value>外れています。つなぐと取り付けます</value></data>
+  <data name="Monitor_DetachedTag" xml:space="preserve"><value>外れている</value></data>
   <data name="Hint_UsbUnavailable" xml:space="preserve"><value>USB の機能が止まっているため追加できません</value></data>
   <data name="Hint_NoDevices" xml:space="preserve"><value>まだ端末がありません。端末を USB でつないで、[端末を追加] を押してください</value></data>
   <data name="Hint_ChooseSource" xml:space="preserve"><value>映す画面を選んでください</value></data>
@@ -163,9 +164,12 @@
   <data name="Guide_Intro" xml:space="preserve"><value>済んだ手順には印が付きます。TabSpan はコマンドを実行しません。コピーして自分で実行してください</value></data>
   <data name="Guide_Done" xml:space="preserve"><value>済み</value></data>
   <data name="Guide_NotDone" xml:space="preserve"><value>まだ</value></data>
+  <data name="Main_VirtualAttach" xml:space="preserve"><value>仮想ディスプレイを付ける</value></data>
+  <data name="Main_VirtualDetach" xml:space="preserve"><value>仮想ディスプレイを外す</value></data>
+  <data name="Main_VirtualFailed" xml:space="preserve"><value>仮想ディスプレイを付け外しできませんでした。診断のタブのログを見てください</value></data>
   <data name="Guide_Copy" xml:space="preserve"><value>コピー</value></data>
   <data name="Guide_Step1_Title" xml:space="preserve"><value>1. 仮想ディスプレイを入れる(拡張で使う人だけ)</value></data>
-  <data name="Guide_Step1_Body" xml:space="preserve"><value>Virtual Display Driver を入れます。PowerShell で次を実行してください</value></data>
+  <data name="Guide_Step1_Body" xml:space="preserve"><value>Virtual Display Driver を入れます。PowerShell で次を実行すると、ドライバを入れる道具「VDD Control」が開きます。そこで [Install Driver] を押し、Windows の確認を許可してください</value></data>
   <data name="Guide_Step1_After" xml:space="preserve"><value>入れた後、[一覧を更新] を押してください</value></data>
   <data name="Guide_Step2_Title" xml:space="preserve"><value>2. adb を入れる(USB で使う人だけ)</value></data>
   <data name="Guide_Step2_Body" xml:space="preserve"><value>普通の(管理者でない)PowerShell で次を実行してください</value></data>

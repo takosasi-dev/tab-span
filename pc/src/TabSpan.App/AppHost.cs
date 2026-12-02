@@ -102,7 +102,7 @@ public sealed class AppHost : IAsyncDisposable
         }
 
         // 仮想ディスプレイ(FR-10・FR-19・D-18)。外せなかったとき(R-5)はログだけ(keeper に知らせの口が無い)
-        _keeper = new VirtualDisplayKeeper(new Win32DisplayControl(), IsVirtual, _paths.State, _clock,
+        _keeper = new VirtualDisplayKeeper(new Win32DisplayControl(Log.Write),IsVirtual, _paths.State, _clock,
             () => Settings.DetachOnDisconnect, () => Settings.DetachDelaySec, Log.Write);
         _keeper.Detached += _ =>
         {
@@ -210,6 +210,15 @@ public sealed class AppHost : IAsyncDisposable
 
         _keeper.Tick();
         Changed?.Invoke();
+    }
+
+    /// <summary>P2 のボタン: 仮想ディスプレイを付ける・外す。付けた物は TabSpan の物として、切断や終了のときに外す。</summary>
+    public bool SetVirtualAttached(string deviceName, bool attach)
+    {
+        var ok = attach ? _keeper.EnsureAttached(deviceName) : _keeper.Detach(deviceName);
+        RefreshMonitors();
+        Changed?.Invoke();
+        return ok;
     }
 
     /// <summary>映す画面を選んで保存する。映していれば切り替える。</summary>

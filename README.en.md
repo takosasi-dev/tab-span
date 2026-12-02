@@ -1,5 +1,7 @@
 # TabSpan
 
+![TabSpan banner: a PC monitor and a tablet side by side, with one window spanning both screens](docs/hero.png)
+
 Software to turn an Android device into an extended monitor for a Windows PC (work in progress).
 
 English | [日本語](README.md)

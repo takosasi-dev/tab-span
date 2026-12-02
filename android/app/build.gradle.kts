@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.takosasidev.tabspan"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 7
+        versionName = "0.4.0"
     }
 
     // 配布の鍵は環境変数で渡したときだけ使う(docs/signing.md)。鍵とパスワードをリポジトリに入れない

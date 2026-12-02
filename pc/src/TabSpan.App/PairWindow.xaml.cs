@@ -18,6 +18,7 @@ public partial class PairWindow : Window
     {
         _host = host;
         InitializeComponent();
+        Theme.UseDarkTitleBar(this);
         _timer.Tick += (_, _) => Tick();
         Open();
     }
@@ -33,7 +34,7 @@ public partial class PairWindow : Window
 
     private void ShowWaiting()
     {
-        CodeText.Visibility = DenyButton.Visibility = ApproveButton.Visibility = RetryButton.Visibility = Visibility.Collapsed;
+        CodeBox.Visibility = CodeText.Visibility = DenyButton.Visibility = ApproveButton.Visibility = RetryButton.Visibility = Visibility.Collapsed;
         Tick();
     }
 
@@ -71,12 +72,12 @@ public partial class PairWindow : Window
         return approved;
     }
 
-    private void ShowRequest(PairingPrompt prompt, TaskCompletionSource<bool> decision)
+    internal void ShowRequest(PairingPrompt prompt, TaskCompletionSource<bool> decision)
     {
         _decision = decision;
         MessageText.Text = Strings.Format("Pair_Request", prompt.DeviceName);
         CodeText.Text = $"{prompt.Code[..3]} {prompt.Code[3..]}";
-        CodeText.Visibility = DenyButton.Visibility = ApproveButton.Visibility = Visibility.Visible;
+        CodeBox.Visibility = CodeText.Visibility = DenyButton.Visibility = ApproveButton.Visibility = Visibility.Visible;
         ApproveButton.IsEnabled = false;
         var unlock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // 番号を見ずに押すのを防ぐ
         unlock.Tick += (_, _) =>
@@ -90,7 +91,7 @@ public partial class PairWindow : Window
     private void ShowResult(PairingPrompt prompt, bool approved)
     {
         _decision = null;
-        CodeText.Visibility = DenyButton.Visibility = ApproveButton.Visibility = Visibility.Collapsed;
+        CodeBox.Visibility = CodeText.Visibility = DenyButton.Visibility = ApproveButton.Visibility = Visibility.Collapsed;
         _timer.Stop();
         if (approved)
         {

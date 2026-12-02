@@ -42,6 +42,17 @@ internal static class EncodersProbe
             return 1;
         }
 
+        // GPU が複数あるとき、ハードウェアの MFT がどのアダプターの物かを LUID で突き合わせる
+        Windows.Win32.Graphics.Dxgi.IDXGIFactory1 factory = null!;
+        if (Attempt.Step("CreateDXGIFactory1", () => PInvoke.CreateDXGIFactory1(out factory).ThrowOnFailure()))
+        {
+            for (uint i = 0; factory.EnumAdapters1(i, out var adapter).Succeeded; i++)
+            {
+                var d = adapter.GetDesc();
+                Console.WriteLine($"[アダプター {i}] {d.Description} (LUID {Luid(d.AdapterLuid.HighPart, d.AdapterLuid.LowPart)}、VEN_{d.VendorId:X4})");
+            }
+        }
+
         var encoders = Mf.EnumerateH264();
         Console.WriteLine($"H.264 のエンコーダー: {encoders.Count} 件(MFTEnumEx が返した順)");
         foreach (var encoder in encoders)
@@ -66,6 +77,11 @@ internal static class EncodersProbe
                     }
 
                     return value;
+                })}");
+                Console.WriteLine($"アダプターの LUID: {Attempt.Read(() =>
+                {
+                    encoder.Activate.GetUINT64(PInvoke.MFT_ENUM_ADAPTER_LUID, out var luid);
+                    return Luid((int)(luid >> 32), (uint)luid);
                 })}");
             }
 
@@ -94,4 +110,6 @@ internal static class EncodersProbe
         Mf.Shutdown();
         return 0;
     }
+
+    private static string Luid(int high, uint low) => $"{high:X8}-{low:X8}";
 }

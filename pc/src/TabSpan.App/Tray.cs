@@ -77,7 +77,14 @@ public sealed class Tray : IDisposable
         }
     }
 
-    /// <summary>状態ごとのアイコン(端末の形の角丸の四角)。形でも分けるので、色が見分けられなくても分かる。</summary>
+    /// <summary>アイコンの形の目印(16 を 1 辺とした目盛り)。確かめ(Smoke)が同じ所の画素を見る。</summary>
+    internal const float DotCenter = 6.5f; // 接続中の点の中心(画面の中)
+
+    /// <summary>
+    /// 状態ごとのアイコン: 画面(台つき)の右下に小さな端末が重なる絵(アプリのアイコンの「画面が橋でつながる」を 16px でも読める形にした物)。
+    /// 待機 = 輪郭だけ、接続中 = 輪郭に点、映している = 塗り、問題あり = 端末の代わりに警告の三角。形でも分けるので、色が見分けられなくても分かる。
+    /// 色は Theme.xaml の状態の色と同じ。
+    /// </summary>
     internal static Icon DrawIcon(HostState state, int size)
     {
         if (state == HostState.Paused)
@@ -87,43 +94,82 @@ public sealed class Tray : IDisposable
 
         var color = state switch
         {
-            HostState.Waiting => Color.FromArgb(0x70, 0x70, 0x70),
-            HostState.Connected => Color.FromArgb(0x1E, 0x6F, 0xC8),
-            HostState.Streaming => Color.FromArgb(0x1E, 0x8A, 0x4A),
-            _ => Color.FromArgb(0xC8, 0x5A, 0x00),
+            HostState.Waiting => Color.FromArgb(0x8F, 0xA3, 0xB5),
+            HostState.Connected => Color.FromArgb(0x5B, 0x9B, 0xF0),
+            HostState.Streaming => Color.FromArgb(0x2E, 0xC4, 0xB6),
+            _ => Color.FromArgb(0xF5, 0xA5, 0x24),
         };
-        using var bmp = new Bitmap(size, size);
+        using var bmp = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
             var u = size / 16f;
-            var body = new RectangleF(2 * u, 3 * u, 12 * u, 10 * u);
-            using var path = RoundRect(body, 2 * u);
-            using var pen = new Pen(color, 1.6f * u);
             using var brush = new SolidBrush(color);
+            using var clear = new SolidBrush(Color.Transparent);
+
+            // 画面(x 1〜13、y 2〜11)と台
+            using var screen = RoundRect(new RectangleF(1 * u, 2 * u, 12 * u, 9 * u), 2 * u);
             if (state == HostState.Streaming)
             {
-                g.FillPath(brush, path);
+                g.FillPath(brush, screen);
             }
-            else
+
+            using (var pen = new Pen(color, 1.5f * u))
             {
-                g.DrawPath(pen, path);
+                g.DrawPath(pen, screen);
+            }
+
+            // 台は端末の隙間に掛からないよう少し左寄せ(x 4.5〜8.5)。問題ありは三角と重なって欠けるので描かない
+            if (state != HostState.Problem)
+            {
+                g.FillRectangle(brush, 5.75f * u, 11 * u, 1.5f * u, 1.8f * u);
+                using var stand = RoundRect(new RectangleF(4.5f * u, 12.6f * u, 4 * u, 1.6f * u), 0.8f * u);
+                g.FillPath(brush, stand);
             }
 
             if (state == HostState.Connected)
             {
-                g.FillEllipse(brush, 6 * u, 6 * u, 4 * u, 4 * u);
+                g.FillEllipse(brush, (DotCenter - 2) * u, (DotCenter - 2) * u, 4 * u, 4 * u);
             }
 
+            // 右下の印: 端末(問題ありのときは警告の三角)。重なる所は透明の隙間で切り離す
+            g.CompositingMode = CompositingMode.SourceCopy;
             if (state == HostState.Problem)
             {
-                // 右下に警告の三角と「!」
-                PointF[] tri = [new(11 * u, 7 * u), new(16 * u, 16 * u), new(6 * u, 16 * u)];
+                PointF[] tri = [new(11 * u, 7.5f * u), new(16 * u, 16 * u), new(6 * u, 16 * u)];
+                using (var gap = new GraphicsPath())
+                {
+                    gap.AddPolygon(tri);
+                    using var widen = new Pen(Color.Black, 2.4f * u) { LineJoin = LineJoin.Round };
+                    gap.Widen(widen);
+                    g.FillPath(clear, gap);
+                }
+
+                g.FillPolygon(clear, tri);
+                g.CompositingMode = CompositingMode.SourceOver;
                 g.FillPolygon(brush, tri);
-                using var white = new Pen(Color.White, 1.4f * u);
-                g.DrawLine(white, 11 * u, 10 * u, 11 * u, 13 * u);
-                g.DrawLine(white, 11 * u, 14.2f * u, 11 * u, 15 * u);
+                using var ink = new Pen(Color.FromArgb(0x0F, 0x17, 0x20), 1.5f * u);
+                g.DrawLine(ink, 11 * u, 10.5f * u, 11 * u, 13.2f * u);
+                g.DrawLine(ink, 11 * u, 14.1f * u, 11 * u, 15.2f * u);
+            }
+            else
+            {
+                var tablet = new RectangleF(10 * u, 7.5f * u, 5.25f * u, 5.5f * u);
+                using (var gap = RoundRect(RectangleF.Inflate(tablet, 1.4f * u, 1.4f * u), 2.2f * u))
+                {
+                    g.FillPath(clear, gap);
+                }
+
+                g.CompositingMode = CompositingMode.SourceOver;
+                using var body = RoundRect(tablet, 1.2f * u);
+                if (state == HostState.Streaming)
+                {
+                    g.FillPath(brush, body);
+                }
+
+                using var pen = new Pen(color, 1.3f * u);
+                g.DrawPath(pen, body);
             }
         }
 

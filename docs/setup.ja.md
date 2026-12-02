@@ -22,11 +22,14 @@ TabSpan は、管理者の権限を求めません。ドライバや adb を自�
 
 ### 2.1 仮想ディスプレイ(拡張で使う人だけ)
 
-PowerShell で次を実行します。管理者の確認が出たら、内容を確かめて許可してください(入れるのは TabSpan ではなく winget です)。
+PowerShell で次を実行します。winget が置くのは、ドライバを入れる道具「VDD Control」だけです(これだけではドライバは入りません)。
 
 ```powershell
 winget install --id=VirtualDrivers.Virtual-Display-Driver -e
+& "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\VirtualDrivers.Virtual-Display-Driver_Microsoft.Winget.Source_8wekyb3d8bbwe\VDD Control.exe"
 ```
+
+VDD Control が開いたら [Install Driver] を押し、Windows の管理者の確認を、内容を確かめて許可してください(入れるのは TabSpan ではなく VDD Control です)。
 
 入れた後、TabSpan の「映す画面」で「一覧を更新」を押すと、「仮想」の印が付いたモニターが出ます。それを選ぶと拡張、実在のモニターを選ぶと複製になります。
 

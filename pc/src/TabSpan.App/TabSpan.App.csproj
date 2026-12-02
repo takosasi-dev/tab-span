@@ -10,7 +10,14 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- 高 DPI は WPF のために app.manifest(PerMonitorV2)で決める。WinForms の SetHighDpiMode は使わない -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <!-- exe のアイコン(tools/make_icons.py が作る) -->
+    <ApplicationIcon>Assets\TabSpan.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- 窓のアイコンと起動画面の絵。起動画面は SplashScreen の build action にしない(自動起動のトレイだけの起動でも出てしまう)。App.OnStartup で出す -->
+    <Resource Include="Assets\TabSpan.ico" />
+    <Resource Include="Assets\splash-card.png" />
+  </ItemGroup>
   <ItemGroup>
     <!-- WPF と名前がぶつかるので、WinForms と System.Drawing は暗黙の using に入れない -->
     <Using Remove="System.Windows.Forms" />

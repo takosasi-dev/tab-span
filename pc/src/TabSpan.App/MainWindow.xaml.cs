@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Shapes;
 using TabSpan.Platform;
 
 namespace TabSpan.App;
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
     {
         _host = host;
         InitializeComponent();
+        Theme.UseDarkTitleBar(this);
         SettingsPage.Attach(host);
         DiagnosticsPage.Attach(host);
         GuidePage.Attach(host, () => OnRefresh(this, new RoutedEventArgs()));
@@ -48,13 +50,38 @@ public partial class MainWindow : Window
 
     private void OnHostChanged() => Dispatcher.BeginInvoke(Refresh);
 
-    private sealed record MonitorRow(MonitorInfo Info, string Label);
-
-    internal void Refresh()
+    /// <summary>映す画面の一覧の 1 行(カード)。Label は読み上げ用の 1 行の文。</summary>
+    internal sealed record MonitorRow(MonitorInfo Info, string Label)
     {
-        var session = _host.Session;
-        var second = _host.LastSecond;
-        StateText.Text = Strings.Get(_host.State switch
+        public string Number { get; init; } = "";
+
+        public string Name => Info.DisplayName;
+
+        public string Size => $"{Info.Width} x {Info.Height}";
+
+        public bool Primary => Info.Primary;
+
+        public bool Virtual => Info.IsVirtual;
+
+        public bool Detached => !Info.Attached;
+    }
+
+    /// <summary>一覧に行を並べて 1 つを選んだ形にする(部品の映す画面は変えない)。画面の写真(Smoke の --shots)で使う。</summary>
+    internal void ShowRows(IReadOnlyList<MonitorRow> rows, int selectedIndex)
+    {
+        _updatingList = true;
+        MonitorList.ItemsSource = rows;
+        MonitorList.SelectedIndex = selectedIndex;
+        _updatingList = false;
+    }
+
+    internal static MonitorRow RowOf(MonitorInfo m, int number) =>
+        new(m, Label(m, number)) { Number = number.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+
+    /// <summary>状態の文と印(トレイと同じ分け方: 待機 = 輪郭、接続中 = 輪郭に点、映している = 塗り、問題あり = 注意の色の塗り)。</summary>
+    internal void ShowState(HostState state)
+    {
+        StateText.Text = Strings.Get(state switch
         {
             HostState.Problem => "State_Problem",
             HostState.Waiting => "State_Waiting",
@@ -62,6 +89,26 @@ public partial class MainWindow : Window
             HostState.Paused => "State_Paused",
             _ => "State_Connected",
         });
+        var brush = state switch
+        {
+            HostState.Waiting => "StateWaitingBrush",
+            HostState.Streaming => "StateStreamingBrush",
+            HostState.Problem => "StateProblemBrush",
+            _ => "StateConnectedBrush",
+        };
+        // 問題ありは塗りの真ん中を抜く(映しているの塗りと形でも分ける)
+        StateRing.SetResourceReference(Shape.StrokeProperty, brush);
+        StateCore.SetResourceReference(Shape.FillProperty, state == HostState.Problem ? "SurfaceBrush" : brush);
+        var filled = state is HostState.Streaming or HostState.Problem;
+        StateRing.SetResourceReference(Shape.FillProperty, filled ? brush : "SurfaceBrush");
+        StateCore.Visibility = state is HostState.Connected or HostState.Paused or HostState.Problem ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    internal void Refresh()
+    {
+        var session = _host.Session;
+        var second = _host.LastSecond;
+        ShowState(_host.State);
         DeviceText.Text = session is null ? Strings.Get("Main_NoDevice")
             : Strings.Format("Main_DeviceLine", session.DeviceName, Strings.Get(session.IsUsb ? "Link_Usb" : "Link_Lan"));
         DisconnectButton.IsEnabled = session is not null;
@@ -73,13 +120,22 @@ public partial class MainWindow : Window
         {
             _shownMonitors = _host.Monitors;
             _updatingList = true;
-            MonitorList.ItemsSource = _host.Monitors.Select((m, i) => new MonitorRow(m, Label(m, i + 1))).ToList();
+            MonitorList.ItemsSource = _host.Monitors.Select((m, i) => RowOf(m, i + 1)).ToList();
             _updatingList = false;
         }
 
         _updatingList = true;
         MonitorList.SelectedItem = MonitorList.Items.Cast<MonitorRow>().FirstOrDefault(r => ReferenceEquals(r.Info, _host.Source));
         _updatingList = false;
+
+        // 仮想ディスプレイの付け外し。映している最中の物は外せない(取り込みが止まる)
+        var virtualMonitor = _host.Monitors.FirstOrDefault(m => m.IsVirtual);
+        VirtualToggle.Visibility = virtualMonitor is null ? Visibility.Collapsed : Visibility.Visible;
+        if (virtualMonitor is not null)
+        {
+            VirtualToggle.Content = Strings.Get(virtualMonitor.Attached ? "Main_VirtualDetach" : "Main_VirtualAttach");
+            VirtualToggle.IsEnabled = !(virtualMonitor.Attached && _host.Streamer is not null && _host.Source?.DeviceName == virtualMonitor.DeviceName);
+        }
 
         var usbBlocked = !_host.Settings.UsbEnabled || _host.AdbMissing;
         AddDeviceButton.IsEnabled = !usbBlocked && !_host.PortUnavailable;
@@ -89,6 +145,7 @@ public partial class MainWindow : Window
             : "";
 
         var (banner, button, action) = PickBanner(second);
+        ShowBannerKind(IsWarning(banner));
         BannerText.Text = banner ?? "";
         Banner.Visibility = banner is null ? Visibility.Collapsed : Visibility.Visible;
         BannerButton.Content = button ?? "";
@@ -112,6 +169,18 @@ public partial class MainWindow : Window
         SettingsPage.Refresh();
         DiagnosticsPage.Refresh();
         GuidePage.Refresh();
+    }
+
+    /// <summary>帯の種類: 何かが動いていない物は注意(黄)、使い方の案内は差し色。</summary>
+    private bool IsWarning(string? banner) =>
+        banner is not null && (_host.PortUnavailable || _host.CaptureError is not null || _host.PairingDataLost
+            || (_host.Settings.UsbEnabled && _host.AdbMissing) || _host.Watcher is { ReverseFailing: true });
+
+    internal void ShowBannerKind(bool warning)
+    {
+        Banner.SetResourceReference(Border.BackgroundProperty, warning ? "WarningSoftBrush" : "AccentSoftBrush");
+        Banner.SetResourceReference(Border.BorderBrushProperty, warning ? "WarningLineBrush" : "AccentLineBrush");
+        BannerDot.SetResourceReference(Shape.FillProperty, warning ? "WarningBrush" : "AccentBrush");
     }
 
     /// <summary>帯は優先の高い順に 1 つだけ(画面設計書 P2)。(文, ボタンの文字, ボタンの動き)。</summary>
@@ -182,6 +251,14 @@ public partial class MainWindow : Window
     {
         _host.RefreshMonitors();
         Refresh();
+    }
+
+    private void OnVirtualToggle(object sender, RoutedEventArgs e)
+    {
+        if (_host.Monitors.FirstOrDefault(m => m.IsVirtual) is { } v && !_host.SetVirtualAttached(v.DeviceName, !v.Attached))
+        {
+            MessageBox.Show(this, Strings.Get("Main_VirtualFailed"), Strings.Get("App_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void OnAddDevice(object sender, RoutedEventArgs e) => new PairWindow(_host) { Owner = this }.ShowDialog();

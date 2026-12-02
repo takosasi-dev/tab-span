@@ -107,6 +107,18 @@ public sealed class VirtualDisplayKeeper
         DetachOwnedNow();
     }
 
+    /// <summary>画面のボタン: 仮想ディスプレイを外して位置を覚える(次に付けるとそこへ戻る)。外れていれば何もせず true。</summary>
+    public bool Detach(string deviceName)
+    {
+        lock (_lock)
+        {
+            _state.Owned.Remove(deviceName);
+            var ok = DetachOne(deviceName) != false;
+            Save();
+            return ok;
+        }
+    }
+
     /// <summary>INV-9 の関門: 仮想と判定した物だけを外す。</summary>
     internal bool DetachVirtual(string deviceName)
     {
@@ -142,28 +154,9 @@ public sealed class VirtualDisplayKeeper
                     continue;
                 }
 
-                if (!_isVirtual(name))
-                {
-                    _log($"{name} は仮想ディスプレイと判定しなくなったので外さない");
-                    continue;
-                }
-
-                if (_display.CurrentPlacement(name) is not { } placement)
-                {
-                    continue; // もう外れている
-                }
-
-                _state.Detached[name] = placement;
-                Save(); // 外す前に位置を書く
-                if (DetachVirtual(name))
+                if (DetachOne(name) == true)
                 {
                     detached.Add(name);
-                    _log($"仮想ディスプレイ {name} を外した(位置 {placement.X},{placement.Y} 大きさ {placement.Width}x{placement.Height})");
-                }
-                else
-                {
-                    _state.Detached.Remove(name);
-                    _log($"仮想ディスプレイ {name} を外せなかった(もう一度は試さない)");
                 }
             }
 
@@ -174,6 +167,33 @@ public sealed class VirtualDisplayKeeper
         {
             Detached?.Invoke(name);
         }
+    }
+
+    /// <summary>1 枚外す(_lock の中で呼ぶ)。true = 外した、false = 外せなかった、null = 外す物が無い(仮想でない・もう外れている)。</summary>
+    private bool? DetachOne(string name)
+    {
+        if (!_isVirtual(name))
+        {
+            _log($"{name} は仮想ディスプレイと判定しなくなったので外さない");
+            return null;
+        }
+
+        if (_display.CurrentPlacement(name) is not { } placement)
+        {
+            return null; // もう外れている
+        }
+
+        _state.Detached[name] = placement;
+        Save(); // 外す前に位置を書く
+        if (DetachVirtual(name))
+        {
+            _log($"仮想ディスプレイ {name} を外した(位置 {placement.X},{placement.Y} 大きさ {placement.Width}x{placement.Height})");
+            return true;
+        }
+
+        _state.Detached.Remove(name);
+        _log($"仮想ディスプレイ {name} を外せなかった(もう一度は試さない)");
+        return false;
     }
 
     private void Save()

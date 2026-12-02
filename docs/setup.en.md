@@ -22,11 +22,14 @@ TabSpan never asks for administrator rights. It does not install drivers or adb,
 
 ### 2.1 Virtual display (only if you want to extend)
 
-Run this in PowerShell. If an administrator prompt appears, check it and allow it (winget installs the driver, not TabSpan).
+Run this in PowerShell. winget only places VDD Control, the tool that installs the driver (the driver itself is not installed yet).
 
 ```powershell
 winget install --id=VirtualDrivers.Virtual-Display-Driver -e
+& "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\VirtualDrivers.Virtual-Display-Driver_Microsoft.Winget.Source_8wekyb3d8bbwe\VDD Control.exe"
 ```
+
+When VDD Control opens, press [Install Driver], check the Windows administrator prompt and allow it (VDD Control installs the driver, not TabSpan).
 
 Then press "Refresh list" under "Screen to show" in TabSpan. A monitor marked "virtual" appears. Choosing it extends the desktop; choosing a real monitor mirrors it.
 

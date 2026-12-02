@@ -16,7 +16,8 @@ $made = @()
 
 if (-not $SkipPc) {
     $name = "TabSpan-v$version-win-x64"
-    $folder = Join-Path $dist $name
+    # フォルダは版に関係なく同じ場所(ファイアウォールの許可やショートカットが exe の場所に付くため)。zip の名前と中のフォルダ名だけ版を付ける
+    $folder = Join-Path $dist 'TabSpan-win-x64'
     if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
     foreach ($proj in 'TabSpan.App', 'TabSpan.Probe') {
         & dotnet publish (Join-Path $root "pc\src\$proj\$proj.csproj") -c Release -r win-x64 --self-contained true -o $folder -nologo -v q

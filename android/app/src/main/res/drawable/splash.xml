@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 起動画面の窓の地: 地の色の上に、中央にロゴ(drawable-nodpi の 384px)。
+     item の gravity は API 23 からなので、bitmap の gravity で中央に置く(API 24 の端末で動かすため)。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/tabspan_bg" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/splash_logo" />
+    </item>
+</layer-list>

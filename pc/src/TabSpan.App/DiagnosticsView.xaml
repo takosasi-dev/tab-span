@@ -5,92 +5,112 @@
     <UserControl.Resources>
         <Style x:Key="Num" TargetType="TextBlock">
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Margin" Value="12,1,0,1" />
-            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="Margin" Value="16,4,0,4" />
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
         </Style>
         <Style x:Key="Cell" TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,1,16,1" />
+            <Setter Property="Margin" Value="0,4,16,4" />
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+            <Setter Property="Margin" Value="0,4,24,4" />
+        </Style>
+        <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Num}">
+            <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="16,12">
-            <TextBlock x:Name="NotStreamingText" Text="{local:Str Diag_NotStreaming}" Margin="0,0,0,10"
-                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+        <StackPanel Margin="20,20,20,16">
+            <TextBlock x:Name="NotStreamingText" Text="{local:Str Diag_NotStreaming}" Style="{StaticResource MutedText}" Margin="0,0,0,12" />
 
             <!-- 遅延の内訳(50% と 95%) -->
-            <Grid Margin="0,0,0,12" HorizontalAlignment="Left">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="200" />
-                    <ColumnDefinition Width="Auto" MinWidth="60" />
-                    <ColumnDefinition Width="Auto" MinWidth="60" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                </Grid.RowDefinitions>
-                <TextBlock Text="{local:Str Diag_Latency}" FontWeight="SemiBold" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Column="1" Text="{local:Str Diag_P50}" FontWeight="SemiBold" Style="{StaticResource Num}" />
-                <TextBlock Grid.Column="2" Text="{local:Str Diag_P95}" FontWeight="SemiBold" Style="{StaticResource Num}" />
+            <Border Style="{StaticResource Card}" Padding="20,12" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="72" />
+                        <ColumnDefinition Width="Auto" MinWidth="72" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{local:Str Diag_Latency}" Style="{StaticResource SectionHeader}" Margin="0,4,16,8" />
+                    <TextBlock Grid.Column="1" Text="{local:Str Diag_P50}" Style="{StaticResource ColHead}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{local:Str Diag_P95}" Style="{StaticResource ColHead}" VerticalAlignment="Center" />
 
-                <TextBlock Grid.Row="1" Text="{local:Str Diag_CaptureToSend}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CaptureP50" Style="{StaticResource Num}" />
-                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="CaptureP95" Style="{StaticResource Num}" />
+                    <TextBlock Grid.Row="1" Text="{local:Str Diag_CaptureToSend}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CaptureP50" Style="{StaticResource Num}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" x:Name="CaptureP95" Style="{StaticResource Num}" />
 
-                <TextBlock Grid.Row="2" Text="{local:Str Diag_SendToArrive}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ArriveP50" Style="{StaticResource Num}" />
-                <TextBlock Grid.Row="2" Grid.Column="2" x:Name="ArriveP95" Style="{StaticResource Num}" />
+                    <TextBlock Grid.Row="2" Text="{local:Str Diag_SendToArrive}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ArriveP50" Style="{StaticResource Num}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" x:Name="ArriveP95" Style="{StaticResource Num}" />
 
-                <TextBlock Grid.Row="3" Text="{local:Str Diag_ArriveToDecode}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="DecodeP50" Style="{StaticResource Num}" />
-                <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DecodeP95" Style="{StaticResource Num}" />
+                    <TextBlock Grid.Row="3" Text="{local:Str Diag_ArriveToDecode}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="DecodeP50" Style="{StaticResource Num}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DecodeP95" Style="{StaticResource Num}" />
 
-                <TextBlock Grid.Row="4" Text="{local:Str Diag_Total}" FontWeight="SemiBold" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="TotalP50" FontWeight="SemiBold" Style="{StaticResource Num}" />
-                <TextBlock Grid.Row="4" Grid.Column="2" x:Name="TotalP95" FontWeight="SemiBold" Style="{StaticResource Num}" />
-            </Grid>
-
-            <!-- そのほかの数字(2 列) -->
-            <Grid Margin="0,0,0,12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                </Grid.RowDefinitions>
-                <TextBlock Text="{local:Str Diag_Fps}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Column="1" x:Name="FpsText" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Column="2" Text="{local:Str Diag_Dropped}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Column="3" x:Name="DroppedText" Style="{StaticResource Cell}" />
-
-                <TextBlock Grid.Row="1" Text="{local:Str Diag_Rtt}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="RttText" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="1" Grid.Column="2" Text="{local:Str Diag_Rate}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="1" Grid.Column="3" x:Name="RateText" Style="{StaticResource Cell}" />
-
-                <TextBlock Grid.Row="2" Text="{local:Str Diag_Encoder}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="EncoderText" Style="{StaticResource Cell}" TextWrapping="Wrap" />
-                <TextBlock Grid.Row="2" Grid.Column="2" Text="{local:Str Diag_Size}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="2" Grid.Column="3" x:Name="SizeText" Style="{StaticResource Cell}" />
-
-                <TextBlock Grid.Row="3" Text="{local:Str Diag_Touch}" Style="{StaticResource Cell}" />
-                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="TouchText" Style="{StaticResource Cell}" />
-            </Grid>
-
-            <!-- 直近 60 秒の合計 -->
-            <DockPanel Margin="0,0,0,4">
-                <TextBlock x:Name="GraphMaxText" DockPanel.Dock="Right" FontFamily="Consolas"
-                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
-                <TextBlock Text="{local:Str Diag_Graph}" />
-            </DockPanel>
-            <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" Height="90" Margin="0,0,0,12">
-                <Canvas x:Name="GraphCanvas" ClipToBounds="True" SizeChanged="OnGraphSizeChanged">
-                    <Polyline x:Name="GraphLine" StrokeThickness="1.5" Stroke="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-                </Canvas>
+                    <Border Grid.Row="4" Grid.ColumnSpan="3" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="4" Text="{local:Str Diag_Total}" FontWeight="SemiBold" Style="{StaticResource Cell}" Margin="0,10,16,4" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" x:Name="TotalP50" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Style="{StaticResource Num}" Margin="16,10,0,4" />
+                    <TextBlock Grid.Row="4" Grid.Column="2" x:Name="TotalP95" FontWeight="SemiBold" Style="{StaticResource Num}" Margin="16,10,0,4" />
+                </Grid>
             </Border>
 
-            <Button Content="{local:Str Diag_Copy}" HorizontalAlignment="Left" Padding="12,3" Click="OnCopy" />
+            <!-- そのほかの数字(2 列) -->
+            <Border Style="{StaticResource Card}" Padding="20,12" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{local:Str Diag_Fps}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Column="1" x:Name="FpsText" Style="{StaticResource Value}" />
+                    <TextBlock Grid.Column="2" Text="{local:Str Diag_Dropped}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Column="3" x:Name="DroppedText" Style="{StaticResource Value}" Margin="0,4,0,4" />
+
+                    <TextBlock Grid.Row="1" Text="{local:Str Diag_Rtt}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="RttText" Style="{StaticResource Value}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{local:Str Diag_Rate}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="1" Grid.Column="3" x:Name="RateText" Style="{StaticResource Value}" Margin="0,4,0,4" />
+
+                    <TextBlock Grid.Row="2" Text="{local:Str Diag_Encoder}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="EncoderText" Style="{StaticResource Value}" FontFamily="{DynamicResource UiFont}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{local:Str Diag_Size}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="2" Grid.Column="3" x:Name="SizeText" Style="{StaticResource Value}" Margin="0,4,0,4" />
+
+                    <TextBlock Grid.Row="3" Text="{local:Str Diag_Touch}" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="TouchText" Style="{StaticResource Value}" />
+                </Grid>
+            </Border>
+
+            <!-- 直近 60 秒の合計 -->
+            <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock x:Name="GraphMaxText" DockPanel.Dock="Right" FontFamily="{DynamicResource MonoFont}" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock Text="{local:Str Diag_Graph}" Style="{StaticResource SectionHeader}" />
+                    </DockPanel>
+                    <Border BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource BgBrush}" CornerRadius="6" Height="96" Padding="1">
+                        <Canvas x:Name="GraphCanvas" ClipToBounds="True" SizeChanged="OnGraphSizeChanged">
+                            <Polyline x:Name="GraphLine" StrokeThickness="2" StrokeLineJoin="Round" Stroke="{DynamicResource AccentBrush}" />
+                        </Canvas>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Button Content="{local:Str Diag_Copy}" HorizontalAlignment="Left" Click="OnCopy" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

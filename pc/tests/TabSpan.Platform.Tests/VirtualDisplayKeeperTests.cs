@@ -76,6 +76,21 @@ public sealed class VirtualDisplayKeeperTests : IDisposable
     }
 
     [Fact]
+    public void ボタンで外すと位置を覚え_付けると戻る_実在のモニターは外さない()
+    {
+        var placed = new DisplayPlacement(-1280, 0, 1280, 800, 60);
+        _display.Attached[Virtual] = placed;
+        _display.Attached[Real] = new DisplayPlacement(0, 0, 1920, 1080, 60);
+        var keeper = NewKeeper();
+        Assert.True(keeper.Detach(Virtual));
+        Assert.True(keeper.Detach(Virtual)); // もう外れていれば何もしない
+        Assert.True(keeper.Detach(Real)); // 仮想でなければ何もしない(INV-9)
+        Assert.Equal([Virtual], _display.Detaches);
+        Assert.True(keeper.EnsureAttached(Virtual));
+        Assert.Equal([(Virtual, placed)], _display.Attaches);
+    }
+
+    [Fact]
     public void AC21_過ぎる前につなぎ直すと取り外しは_0_回()
     {
         _display.Attached[Virtual] = new DisplayPlacement(1920, 0, 1280, 800, 60);

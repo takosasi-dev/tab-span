@@ -15,7 +15,7 @@ using TabSpan.Platform;
 
 namespace TabSpan.App.Smoke;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _passed;
     private static readonly List<string> Failures = [];
@@ -25,7 +25,9 @@ internal static class Program
     private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        if (args.Length > 0)
+        // --shots <フォルダ>: 確かめの代わりに、窓を出さずに画面の写真(PNG)を書く(Shots.cs)
+        var shotsDir = args.Length >= 2 && args[0] == "--shots" ? Path.GetFullPath(args[1]) : null;
+        if (shotsDir is null && args.Length > 0)
         {
             var ui = CultureInfo.GetCultureInfo(args[0]);
             CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = ui;
@@ -37,7 +39,14 @@ internal static class Program
         Environment.SetEnvironmentVariable(DataPaths.OverrideVariable, dir);
         try
         {
-            Run(dir);
+            if (shotsDir is null)
+            {
+                Run(dir);
+            }
+            else
+            {
+                RunShots(shotsDir);
+            }
         }
 #pragma warning disable CA1031 // 確かめの途中の例外は失敗として数えて出す
         catch (Exception ex)
@@ -60,6 +69,12 @@ internal static class Program
         foreach (var f in Failures)
         {
             Console.WriteLine("FAIL " + f);
+        }
+
+        if (shotsDir is not null)
+        {
+            Console.WriteLine(Failures.Count == 0 ? $"SHOTS OK ({_passed} files in {shotsDir})" : "SHOTS FAILED");
+            return Failures.Count == 0 ? 0 : 1;
         }
 
         Console.WriteLine(Failures.Count == 0 ? $"SMOKE OK ({_passed} checks)" : $"SMOKE FAILED ({Failures.Count} of {_passed + Failures.Count})");
@@ -110,19 +125,7 @@ internal static class Program
         CheckStrings();
         CheckPureParts();
 
-        // 一時の設定: 空いているポート(1024 以上)。USB は既定のオンのまま(adb は偽物で、version が通らない)
-        var paths = DataPaths.Resolve();
-        var port = FreePort();
-        File.WriteAllText(paths.Settings, $$"""{ "schemaVersion": 1, "port": {{port}}, "touchEnabled": false }""");
-        // 鍵を先に作り、台帳に 2 台を置く(鍵が新しく作られると台帳は空にされるため)
-        var clock = new SmokeClock();
-        Identity.LoadOrCreate(paths.Identity, clock).Identity.Dispose();
-        var now = DateTimeOffset.UtcNow;
-        DeviceStore.Save(paths.Devices,
-        [
-            new DeviceEntry("dev-a", "端末 A", new string('a', 64), now.AddDays(-3), now.AddDays(-1)),
-            new DeviceEntry("dev-b", "Device B", new string('b', 64), now.AddDays(-2), now),
-        ]);
+        var (paths, clock) = Seed();
 
         var app = new App();
         app.InitializeComponent(); // 飛ばさない(画面の定義の読み込みを通す)
@@ -152,6 +155,25 @@ internal static class Program
 
         Check(adb.Calls.All(c => c.Length == 1 && c[0] == "version"), "adb には version だけを(偽物に)頼む: " + string.Join(" | ", adb.Calls.Select(c => string.Join(' ', c))));
         Check(hotKeys.Live == 0, "閉じたらホットキーを全部外す");
+    }
+
+    /// <summary>一時のデータフォルダ(DataPaths.OverrideVariable の先)に設定・鍵・台帳 2 台を置く。</summary>
+    private static (DataPaths Paths, SmokeClock Clock) Seed()
+    {
+        // 一時の設定: 空いているポート(1024 以上)。USB は既定のオンのまま(adb は偽物で、version が通らない)
+        var paths = DataPaths.Resolve();
+        var port = FreePort();
+        File.WriteAllText(paths.Settings, $$"""{ "schemaVersion": 1, "port": {{port}}, "touchEnabled": false }""");
+        // 鍵を先に作り、台帳に 2 台を置く(鍵が新しく作られると台帳は空にされるため)
+        var clock = new SmokeClock();
+        Identity.LoadOrCreate(paths.Identity, clock).Identity.Dispose();
+        var now = DateTimeOffset.UtcNow;
+        DeviceStore.Save(paths.Devices,
+        [
+            new DeviceEntry("dev-a", "端末 A", new string('a', 64), now.AddDays(-3), now.AddDays(-1)),
+            new DeviceEntry("dev-b", "Device B", new string('b', 64), now.AddDays(-2), now),
+        ]);
+        return (paths, clock);
     }
 
     private static void CheckStrings()
@@ -216,17 +238,29 @@ internal static class Program
         Check(SettingsView.HotKeyText(ModifierKeys.Control | ModifierKeys.Shift, Key.F9) is { } f9 && HotKey.Parse(f9) is not null, "Ctrl+Shift+F9 も読める");
 
         // トレイのアイコン(形でも分かれる: 待機は中が空、接続中は中に点、映しているは塗り)
-        foreach (var size in new[] { 16, 32 })
+        // v0.4.0 で絵を「画面と端末」にしたので、点の所は画面の真ん中(Tray.DotCenter)、塗りだけの所は画面の左下の内側を見る
+        foreach (var size in new[] { 16, 24, 32 })
         {
             using var waiting = Tray.DrawIcon(HostState.Waiting, size).ToBitmap();
             using var connected = Tray.DrawIcon(HostState.Connected, size).ToBitmap();
             using var streaming = Tray.DrawIcon(HostState.Streaming, size).ToBitmap();
             using var problem = Tray.DrawIcon(HostState.Problem, size).ToBitmap();
-            var c = size / 2;
+            var c = (int)(size * Tray.DotCenter / 16);
             Check(waiting.GetPixel(c, c).A == 0 && connected.GetPixel(c, c).A > 200 && streaming.GetPixel(c, c).A > 200, $"AC41 アイコン {size}px: 待機は中が空、接続中と映しているは中が埋まる");
-            Check(streaming.GetPixel(size * 4 / 16, c).A > 200 && connected.GetPixel(size * 4 / 16, c).A == 0, $"AC41 アイコン {size}px: 映しているは全体が塗り、接続中は点だけ");
+            Check(streaming.GetPixel(size * 3 / 16, size * 9 / 16).A > 200 && connected.GetPixel(size * 3 / 16, size * 9 / 16).A == 0
+                && waiting.GetPixel(size * 3 / 16, size * 9 / 16).A == 0, $"AC41 アイコン {size}px: 映しているは全体が塗り、接続中は点だけ");
             Check(problem.GetPixel(size * 11 / 16, size - 1).A > 200 && waiting.GetPixel(size * 11 / 16, size - 1).A == 0, $"AC41 アイコン {size}px: 問題ありは右下に警告の印");
             Check(Tray.DrawIcon(HostState.Paused, size).ToBitmap().GetPixel(c, c) == connected.GetPixel(c, c), $"アイコン {size}px: 一時停止中は接続中と同じ");
+            Check(new[] { waiting, connected, streaming, problem }.Select(b => b.GetPixel(size / 16, size * 6 / 16)).Where(p => p.A > 100).Select(p => p.ToArgb()).Distinct().Count() == 4,
+                $"アイコン {size}px: 4 つの状態で輪郭の色が違う");
+        }
+
+        // 起動画面(--tray では出さない)と絵・窓のアイコンの読み込み
+        Check(App.ShowsSplash([]) && !App.ShowsSplash([StartupRegistration.TrayArgument]), "起動画面は普通の起動だけ(自動起動の --tray では出さない)");
+        var appAsm = typeof(App).Assembly;
+        using (var g = new System.Resources.ResourceManager(appAsm.GetName().Name + ".g", appAsm).GetStream(App.SplashResource.ToLowerInvariant()))
+        {
+            Check(g is not null && g.Length > 1000, $"起動画面の絵を SplashScreen と同じ引き方で読める(UI の言語 {CultureInfo.CurrentUICulture.Name})");
         }
 
         // 診断(P5)
@@ -323,6 +357,8 @@ internal static class Program
         var closed = false;
         main.Closed += (_, _) => closed = true;
         Check(main.Title == "TabSpan", $"[{lang}] メインの題");
+        Check(main.Icon is not null && main.Background is System.Windows.Media.SolidColorBrush { Color: { R: 0x0F, G: 0x17, B: 0x20 } },
+            $"[{lang}] 窓のアイコンと地の色(Theme.xaml の Bg)");
         Check(((System.Windows.Controls.TabItem)main.Tabs.Items[1]).Header as string == (lang == "ja" ? "設定" : "Settings"), $"[{lang}] タブの見出しが言語に合う");
         for (var i = 0; i < 4; i++)
         {

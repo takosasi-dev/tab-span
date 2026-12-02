@@ -30,7 +30,9 @@ public sealed record Settings
     public int BacklogLimitFrames { get; init; } = 3;
     public bool StartWithWindows { get; init; }
     public string Language { get; init; } = "auto";
-    public IReadOnlyList<string> VirtualMonitorMatch { get; init; } = [];
+    // Virtual Display Driver のモニターの DeviceID は MONITOR\MTT1337\...(§8.2、2026-11-25 に作者の PC で見た)
+    public static readonly IReadOnlyList<string> DefaultVirtualMonitorMatch = ["MTT1337"];
+    public IReadOnlyList<string> VirtualMonitorMatch { get; init; } = DefaultVirtualMonitorMatch;
 
     /// <summary>§9.2 の表のとおり、範囲の外の値を既定に直す。JSON の null も既定に直す。</summary>
     public Settings Normalize() => this with
@@ -47,7 +49,7 @@ public sealed record Settings
         AdbPath = AdbPath ?? "",
         SourceMonitor = SourceMonitor ?? "",
         TouchHotkey = TouchHotkey ?? "Ctrl+Alt+T",
-        VirtualMonitorMatch = VirtualMonitorMatch ?? [],
+        VirtualMonitorMatch = VirtualMonitorMatch is { Count: > 0 } ? VirtualMonitorMatch : DefaultVirtualMonitorMatch, // 0.3.0 までの [] も既定に
     };
 }
 

@@ -4,6 +4,34 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-25
+
+見た目を「夜の青緑」(濃紺の地に青緑の差し色)に作り直した。
+
+### 足したこと
+
+- アイコン(PC の画面と端末を弓なりの橋がつなぐ絵)。exe・窓・Android のランチャーに付けた。作り直しは `python tools/make_icons.py`。
+- 起動画面。PC は普通の起動のときだけ出す(`--tray` では出さない)。Android は起動のテーマの地にロゴを置く。
+- PC: テーマ(色はすべてトークン)、暗い題の帯、メインのタブを「状態のカード → 映す画面のカード → 端末を追加」の順に並べ直した。トレイのアイコンを画面と端末の絵にし、4 つの状態を形と色で分けた。
+- Android: 映像の上の端にメニューを開くつまみを付けた(押しても PC にタッチを送らない)。メニューの「切断」を目立たせた。ホームと設定を節に分けて作り直し、ペアリングの番号を 1 桁ずつ升に出す。
+
+## [0.3.2] - 2026-11-25
+
+### 直したこと
+
+- 仮想ディスプレイを外せなかった(作者の PC の Virtual Display Driver)。位置と大きさを 0 にして登録し(`CDS_NORESET`)、まとめて反映する 2 段にした。失敗したときは Windows の答え(`DISP_CHANGE_*`)をログに出す。
+
+## [0.3.1] - 2026-11-25
+
+### 足したこと
+
+- PC のメインのタブに「仮想ディスプレイを付ける/外す」のボタン。外すと位置を覚え、付けると戻す。付けた物は切断や終了のときに TabSpan が外す。映している最中は外せない。
+
+### 直したこと
+
+- 仮想ディスプレイ(Virtual Display Driver)を「仮想」と見分けられなかった。`virtualMonitorMatch` の既定を `["MTT1337"]` にした(モニターの DeviceID が `MONITOR\MTT1337\...`)。0.3.0 が保存した空の値も既定として読む。
+- 「はじめに」と導入手順の仮想ディスプレイの入れ方が足りなかった。winget が置くのはドライバを入れる道具「VDD Control」だけなので、VDD Control を開いて [Install Driver] を押す手順にした。
+
 ## [0.3.0] - 2026-11-25
 
 Phase 4(LAN・つなぎ直し・仮想ディスプレイ)と Phase 5(常駐と画面の仕上げ)を入れ、Phase 6 の文書を足した。USB での映像とタッチは dtab d-01J で確かめた。PC の画面、LAN、仮想ディスプレイの取り付けと取り外しは、まだ実機で確かめていない(自動テストと、窓を出さない起動の確かめまで)。
@@ -108,7 +136,10 @@ PC の 1 枚のモニターを、USB で端末に複製して映せるように�
 - Phase 0: PC 側の測定用ツール `TabSpan.Probe` を追加(monitors / capture / encoders / encode / detach / attach / touch / adb / clock / tls)。
 - Phase 0: Android 側の測定用アプリ(probe)を追加。`video/avc` のデコーダーの一覧と候補の大きさごとの可否・configure の試し、画面の大きさ、PC の `tls` への TLS 1.2 の接続テスト(証明書の SHA-256 の指紋を表示)。結果は画面と logcat(タグ `TabSpanProbe`)に出す。adb の `am start --es action tls --ei port <N>` でも TLS のテストを始められる。
 
-[Unreleased]: https://github.com/takosasi-dev/tab-span/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/takosasi-dev/tab-span/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/takosasi-dev/tab-span/compare/v0.3.2...v0.4.0
+[0.3.2]: https://github.com/takosasi-dev/tab-span/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/takosasi-dev/tab-span/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/takosasi-dev/tab-span/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/takosasi-dev/tab-span/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/takosasi-dev/tab-span/compare/v0.1.0...v0.1.1

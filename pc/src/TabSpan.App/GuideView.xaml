@@ -5,43 +5,44 @@
     <UserControl.Resources>
         <Style x:Key="Title" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="15" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="Body" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,4,0,4" />
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="Margin" Value="0,10,0,10" />
         </Style>
-        <Style x:Key="After" TargetType="TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,2,0,0" />
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+        <Style x:Key="After" TargetType="TextBlock" BasedOn="{StaticResource NoteText}">
+            <Setter Property="Margin" Value="0,8,0,0" />
         </Style>
-        <Style x:Key="Command" TargetType="TextBox">
+        <Style x:Key="Command" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="IsReadOnly" Value="True" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="Padding" Value="4,2" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource BgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}" />
         </Style>
+        <!-- 済み = 塗り、まだ = 輪郭だけ(色は GuideView.SetMark が決める) -->
         <Style x:Key="Mark" TargetType="Border">
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Padding" Value="6,0" />
-            <Setter Property="Margin" Value="0,0,10,0" />
-            <Setter Property="MinWidth" Value="52" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Padding" Value="10,1,10,2" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="MinWidth" Value="56" />
             <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextElement.FontSize" Value="12" />
+            <Setter Property="TextElement.FontWeight" Value="SemiBold" />
         </Style>
-        <Style x:Key="Step" TargetType="Border">
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" />
-            <Setter Property="Padding" Value="0,10,0,12" />
+        <Style x:Key="Step" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="20,16" />
+            <Setter Property="Margin" Value="0,0,0,16" />
         </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="16,12">
-            <TextBlock Text="{local:Str Guide_Intro}" TextWrapping="Wrap" Margin="0,0,0,4"
-                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+        <StackPanel Margin="20,20,20,8">
+            <TextBlock Text="{local:Str Guide_Intro}" Style="{StaticResource MutedText}" LineHeight="20" Margin="0,0,0,16" />
 
             <Border Style="{StaticResource Step}">
                 <StackPanel>
@@ -51,12 +52,12 @@
                     </DockPanel>
                     <TextBlock Text="{local:Str Guide_Step1_Body}" Style="{StaticResource Body}" />
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="{local:Str Guide_Copy}" Padding="12,1" Margin="6,0,0,0" Tag="{Binding Text, ElementName=Command1}" Click="OnCopy" />
+                        <Button DockPanel.Dock="Right" Content="{local:Str Guide_Copy}" Margin="8,0,0,0" Tag="{Binding Text, ElementName=Command1}" Click="OnCopy" />
                         <TextBox x:Name="Command1" Style="{StaticResource Command}" />
                     </DockPanel>
-                    <DockPanel Margin="0,4,0,0">
-                        <Button DockPanel.Dock="Right" Content="{local:Str Main_Refresh}" Padding="12,1" Margin="6,0,0,0" Click="OnRefreshMonitors" />
-                        <TextBlock Text="{local:Str Guide_Step1_After}" Style="{StaticResource After}" VerticalAlignment="Center" />
+                    <DockPanel Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource CompactButton}" Content="{local:Str Main_Refresh}" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnRefreshMonitors" />
+                        <TextBlock Text="{local:Str Guide_Step1_After}" Style="{StaticResource After}" Margin="0" VerticalAlignment="Center" />
                     </DockPanel>
                 </StackPanel>
             </Border>
@@ -69,20 +70,20 @@
                     </DockPanel>
                     <TextBlock Text="{local:Str Guide_Step2_Body}" Style="{StaticResource Body}" />
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="{local:Str Guide_Copy}" Padding="12,1" Margin="6,0,0,0" Tag="{Binding Text, ElementName=Command2}" Click="OnCopy" />
+                        <Button DockPanel.Dock="Right" Content="{local:Str Guide_Copy}" Margin="8,0,0,0" Tag="{Binding Text, ElementName=Command2}" Click="OnCopy" />
                         <TextBox x:Name="Command2" Style="{StaticResource Command}" />
                     </DockPanel>
                     <TextBlock Text="{local:Str Guide_Step2_After}" Style="{StaticResource After}" />
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Step}" BorderThickness="0">
+            <Border Style="{StaticResource Step}">
                 <StackPanel>
                     <DockPanel>
                         <Border x:Name="Mark3" Style="{StaticResource Mark}"><TextBlock x:Name="Mark3Text" HorizontalAlignment="Center" /></Border>
                         <TextBlock Text="{local:Str Guide_Step3_Title}" Style="{StaticResource Title}" />
                     </DockPanel>
-                    <TextBlock Text="{local:Str Guide_Step3_Body}" Style="{StaticResource Body}" />
+                    <TextBlock Text="{local:Str Guide_Step3_Body}" Style="{StaticResource Body}" Margin="0,10,0,0" />
                 </StackPanel>
             </Border>
         </StackPanel>

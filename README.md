@@ -1,5 +1,7 @@
 # TabSpan
 
+![TabSpan の見出し。PC の画面と端末を並べ、1 つの窓が 2 枚の画面にまたがって続く](docs/hero.png)
+
 Android の端末を、Windows PC の拡張モニターにするソフト(開発中)。
 
 [English](README.en.md) | 日本語

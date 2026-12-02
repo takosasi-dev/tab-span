@@ -31,6 +31,10 @@ public sealed class StoreTests
         Assert.Null(broken);
         Assert.Equal((47815, 60, 10, 0, 3, 3, "auto", ""), (loaded.Port, loaded.FpsCap, loaded.BitrateMbps, loaded.MaxLongEdge, loaded.AdbPollSec, loaded.BacklogLimitFrames, loaded.Language, loaded.AdbPath));
 
+        // 0.3.0 までが保存した空の virtualMonitorMatch は既定(MTT1337)に読む
+        File.WriteAllText(path, """{ "schemaVersion": 1, "virtualMonitorMatch": [] }""");
+        Assert.Equal(["MTT1337"], store.Load().Settings.VirtualMonitorMatch);
+
         File.WriteAllText(path, """{ "schemaVersion": 2 }""");
         Assert.NotNull(store.Load().BrokenCopy);
     }

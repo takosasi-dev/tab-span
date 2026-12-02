@@ -7,7 +7,8 @@ namespace TabSpan.App;
 
 public partial class GuideView : UserControl
 {
-    public const string VirtualDisplayCommand = "winget install --id=VirtualDrivers.Virtual-Display-Driver -e";
+    // winget はドライバを入れる道具(VDD Control)を置くだけ。ドライバは VDD Control の [Install Driver] で入る
+    public const string VirtualDisplayCommand = "winget install --id=VirtualDrivers.Virtual-Display-Driver -e; & \"$env:LOCALAPPDATA\\Microsoft\\WinGet\\Packages\\VirtualDrivers.Virtual-Display-Driver_Microsoft.Winget.Source_8wekyb3d8bbwe\\VDD Control.exe\"";
     public const string AdbCommand = "winget install Google.PlatformTools";
 
     private AppHost? _host;
@@ -48,9 +49,9 @@ public partial class GuideView : UserControl
     {
         text.Text = Strings.Get(done ? "Guide_Done" : "Guide_NotDone");
         // 済み = 塗り、まだ = 輪郭だけ(色が見分けられなくても形で分かる)
-        mark.SetResourceReference(Border.BackgroundProperty, done ? SystemColors.HighlightBrushKey : SystemColors.WindowBrushKey);
-        mark.SetResourceReference(Border.BorderBrushProperty, done ? SystemColors.HighlightBrushKey : SystemColors.GrayTextBrushKey);
-        text.SetResourceReference(TextBlock.ForegroundProperty, done ? SystemColors.HighlightTextBrushKey : SystemColors.GrayTextBrushKey);
+        mark.SetResourceReference(Border.BackgroundProperty, done ? "AccentBrush" : "SurfaceBrush");
+        mark.SetResourceReference(Border.BorderBrushProperty, done ? "AccentBrush" : "TextMutedBrush");
+        text.SetResourceReference(TextBlock.ForegroundProperty, done ? "OnAccentBrush" : "TextMutedBrush");
     }
 
     private void OnCopy(object sender, RoutedEventArgs e)
