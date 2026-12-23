@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Shapes;
+using TabSpan.Link;
 using TabSpan.Platform;
 
 namespace TabSpan.App;
@@ -174,7 +175,7 @@ public partial class MainWindow : Window
     /// <summary>帯の種類: 何かが動いていない物は注意(黄)、使い方の案内は差し色。</summary>
     private bool IsWarning(string? banner) =>
         banner is not null && (_host.PortUnavailable || _host.CaptureError is not null || _host.PairingDataLost
-            || (_host.Settings.UsbEnabled && _host.AdbMissing) || _host.Watcher is { ReverseFailing: true });
+            || (_host.Settings.UsbEnabled && _host.AdbMissing) || _host.Watcher is { ReverseFailing: true } || _host.DiscoveryUnavailable);
 
     internal void ShowBannerKind(bool warning)
     {
@@ -214,6 +215,11 @@ public partial class MainWindow : Window
         if (_host.Watcher is { ReverseFailing: true })
         {
             return (Strings.Get("Banner_ReverseFailing"), null, null);
+        }
+
+        if (_host.DiscoveryUnavailable)
+        {
+            return (Strings.Format("Banner_Hidden", LinkOptions.DefaultPort), null, null);
         }
 
         if (!_host.Monitors.Any(m => m.IsVirtual))

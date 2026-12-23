@@ -22,7 +22,7 @@ internal static partial class Program
         var app = new App();
         app.InitializeComponent();
         Pump();
-        var host = new AppHost(new FakeRunKey(), new FakeAdb(), new FakeHotKeys().Register, clock);
+        var host = new AppHost(new FakeRunKey(), new FakeAdb(), new FakeHotKeys().Register, clock, new FakeResume().Watch);
         try
         {
             WaitFor(() => host.AdbMissing); // 帯(adb が見つからない)が出た形を写す
@@ -83,6 +83,14 @@ internal static partial class Program
         main.ShowRows(rows, -1);
         main.HintText.Text = Strings.Get("Hint_ChooseSource");
         Shot(stage, 680, 700, Path.Combine(outDir, $"main-connected-{lang}.png"));
+
+        // README の写真: 作者の実機で確かめた形(実在のモニターの複製、ソフトウェアのエンコーダー = 上の帯が出たまま)。下の帯の文は動いている時の物にする
+        main.ShowState(HostState.Streaming);
+        main.VideoText.Text = Strings.Format("Main_VideoLine", 1920, 1080, 60, Strings.Get("Encoder_Software"));
+        main.FooterText.Text = Strings.Format("Footer", Strings.Get("Footer_UsbOn"), Strings.Get("Footer_LanOff"), 47815);
+        main.HintText.Text = "";
+        main.ShowRows([MainWindow.RowOf(rows[0].Info with { DisplayName = "DELL P2422H", Height = 1080 }, 1), rows[1]], 0);
+        Shot(stage, 680, 600, Path.Combine(outDir, $"readme-main-{lang}.png"));
 
         // 問題あり(状態の印だけ見る)
         main.ShowState(HostState.Problem);

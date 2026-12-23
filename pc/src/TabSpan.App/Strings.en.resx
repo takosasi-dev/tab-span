@@ -55,6 +55,7 @@
   <data name="Banner_AdbMissing" xml:space="preserve"><value>adb was not found. adb is needed to connect with USB</value></data>
   <data name="Banner_Unauthorized" xml:space="preserve"><value>On the device, tap "Allow" for "Allow USB debugging?"</value></data>
   <data name="Banner_ReverseFailing" xml:space="preserve"><value>Port forwarding to the device (adb reverse) keeps failing</value></data>
+  <data name="Banner_Hidden" xml:space="preserve"><value>Another app is using UDP port {0}, so devices cannot find this PC on the LAN. USB still works, and so does entering this PC's address on the device</value></data>
   <data name="Banner_SoftwareEncoder" xml:space="preserve"><value>The hardware encoder is not available, so the CPU is compressing the video. If it is slow, lower the resolution limit</value></data>
   <data name="Banner_CaptureError" xml:space="preserve"><value>Cannot capture the screen ({0})</value></data>
   <data name="Banner_NoVirtual" xml:space="preserve"><value>No virtual display was found. A driver is needed to extend the desktop. Mirroring works as it is</value></data>

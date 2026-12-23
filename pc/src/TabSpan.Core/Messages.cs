@@ -11,7 +11,10 @@ public sealed record HelloMsg(int ProtocolVersion, string DeviceId, string? Toke
 public sealed record ScreenInfo(int WidthPx, int HeightPx, int DensityDpi);
 public sealed record DecoderInfo(IReadOnlyList<string> Profiles, IReadOnlyList<SizeFps> Supported);
 public sealed record SizeFps(int Width, int Height, int Fps);
-public sealed record HelloAckMsg(bool Ok, string? Reason, string PcInstanceId, string PcName, string AppVersion, bool TouchEnabled);
+
+/// <param name="Port">待ち受けの番号(通した時だけ。0.4.0 までの PC は送らない)。USB の口の番号はいつも同じなので、端末はここで知り、無線でつなぐ時に使う。</param>
+public sealed record HelloAckMsg(bool Ok, string? Reason, string PcInstanceId, string PcName, string AppVersion, bool TouchEnabled, int? Port = null);
+
 public sealed record PairRequestMsg(int ProtocolVersion, string DeviceId, string DeviceName, string ClientNonce); // Base64
 public sealed record PairChallengeMsg(string PcInstanceId, string PcName, string ServerNonce);
 public sealed record PairAcceptMsg(string Token);

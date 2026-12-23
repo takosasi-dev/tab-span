@@ -2,7 +2,11 @@
 
 TabSpan 自身のコードは MIT です。ビルドのときに NuGet と Maven から取る物と、そのライセンスは次のとおりです(2026-11-24 に確認。PC 側は各パッケージの nuspec とライセンスの本文、Android 側は jar に入っているライセンスの本文か pom。kotlin-stdlib の jar には記述が無いため、Kotlin のライセンス Apache-2.0 によります)。
 
-## PC 側(ビルドの時だけ使う物。出力には入らない)
+ライセンスの本文は [licenses/](licenses/) にあり、`tools/publish.ps1` が作る Windows の zip にも入ります。APK に入る物は、どれも Apache-2.0 です(`licenses/Apache-2.0.txt`)。
+
+In English: TabSpan's own code is under the MIT License. The full license texts are in [licenses/](licenses/). Every library in the APK is under the Apache License 2.0. A Windows build also contains the .NET runtime (MIT) and two DLLs from the Windows SDK (Windows SDK license terms).
+
+## PC 側(ビルドの時だけ使う物。配る物には入らない)
 
 | パッケージ | 版 | ライセンス | 役目 |
 |---|---|---|---|
@@ -11,13 +15,24 @@ TabSpan 自身のコードは MIT です。ビルドのときに NuGet と Maven
 | Microsoft.Windows.WDK.Win32Metadata | 0.13.25-experimental | Microsoft Windows SDK のライセンス | 同上 |
 | Microsoft.Windows.SDK.Win32Docs | 0.1.42-alpha | Microsoft Windows SDK のライセンス | 同上(説明文) |
 
+Windows SDK のライセンスの 3 つは、このリポジトリにも、配る zip にも入りません。自分でビルドすると、`TabSpan.Platform.pdb` と `TabSpan.Probe.pdb`(デバッグ用の記号)に、`Win32Docs` の説明文の一部が入ります。ビルドした物を配るときは、この 2 つを外してください(`tools/publish.ps1` は外します)。
+
 ## PC 側(ビルドした exe の隣に入る物)
 
 | 物 | 版 | ライセンス | 役目 |
 |---|---|---|---|
 | Microsoft.Windows.SDK.NET.Ref(`Microsoft.Windows.SDK.NET.dll`、`WinRT.Runtime.dll`) | 10.0.22621.57 | Microsoft Windows SDK のライセンス | Windows.Graphics.Capture(WinRT)を C# から呼ぶための投影 |
 
-この 2 つの DLL は、リポジトリには入っていません(ソースだけを置いています)。ビルドすると exe の隣に出ます。ビルド済みの exe を配る前に、再配布の条項を確かめます(まだ確かめていません)。
+この 2 つの DLL は、リポジトリには入っていません(ソースだけを置いています)。ビルドすると exe の隣に出ます。MIT ではありません([Windows SDK のライセンス](https://aka.ms/WinSDKLicenseURL))。Microsoft の[再配布してよいファイルの一覧](https://learn.microsoft.com/en-us/legal/windows-sdk/redist)の Microsoft.Windows.SDK.NET.Ref の項に載っていて、改変せずに、Windows で動かすプログラムの一部として配ることが許されています(2026-12-23 に確認)。v0.4.1 から、Releases の Windows の zip に入っています。
+
+`tools/publish.ps1` が作る Windows の zip は、.NET を入れていない PC でも動くように、次のランタイムを同梱します(自己完結型の発行。版は zip を作った SDK によります)。
+
+| 同梱する物 | ライセンス | ライセンスの本文 | ソース |
+|---|---|---|---|
+| .NET 10 のランタイム(Microsoft.NETCore.App) | MIT | `licenses/MIT-dotnet.txt` | https://github.com/dotnet/runtime |
+| Windows Desktop のランタイム(Microsoft.WindowsDesktop.App。WPF と Windows Forms を含む) | MIT | `licenses/MIT-dotnet.txt` | https://github.com/dotnet/wpf 、https://github.com/dotnet/winforms |
+
+Microsoft.NETCore.App の中に含まれる他者のコードの表示は、同梱した版の物を `licenses/dotnet-THIRD-PARTY-NOTICES.txt` として入れます(zip を作る時に入れるので、リポジトリにはありません)。WPF と Windows Forms の分は、それぞれのリポジトリの THIRD-PARTY-NOTICES.TXT にあります。
 
 ## PC 側(参照するが、出力には入らない物)
 
@@ -43,7 +58,7 @@ App(WPF)と Probe(Windows Forms)は Windows デスクトップの .NET ランタ
 | xunit.extensibility.execution | 2.9.3 | Apache-2.0 |
 | xunit.analyzers | 1.18.0 | Apache-2.0 |
 | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 |
-| xunit.abstractions | 2.0.3 | nuspec にはライセンスの式が無く、xunit のリポジトリの `license.txt` への URL だけ(本文はまだ確かめていない) |
+| xunit.abstractions | 2.0.3 | Apache-2.0(nuspec にはライセンスの式が無く、xunit のリポジトリの `license.txt` への URL だけ。その本文で確認) |
 
 `pc\tests` の 3 つのテストのプロジェクトの `obj\project.assets.json` にある物の全部です。ライセンスは各 nuspec の `<license>` で確かめました。
 

@@ -39,7 +39,7 @@ public sealed class Identity : IDisposable
         string? broken = null;
         if (File.Exists(path))
         {
-            var loaded = TryLoad(File.ReadAllBytes(path));
+            var loaded = TryLoad(AtomicFile.Read(path, File.ReadAllBytes));
             if (loaded is not null)
             {
                 loaded.FilePath = path;

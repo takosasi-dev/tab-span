@@ -68,6 +68,11 @@ public sealed class DiscoveryResponder(IPEndPoint bind, Func<string, bool> isPai
             {
                 continue; // 前の返事の宛先が閉じていた(ICMP)・大きすぎた。どちらも待ち続ける
             }
+            catch (SocketException) when (!ct.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false); // ネットワークが落ちている間など。1 回の失敗で、LAN の探索をやめない
+                continue;
+            }
             catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
             {
                 break;

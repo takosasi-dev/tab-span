@@ -53,14 +53,20 @@ Where these settings are depends on the device.
 
 ## 3. Installing
 
-1. Build the PC side (prebuilt exe files are not distributed yet).
+1. Download `TabSpan-<version>-win-x64.zip` from the GitHub [releases](https://github.com/takosasi-dev/tab-span/releases) and extract it. `TabSpan.App.exe` inside is the app. It includes the .NET 10 runtime, so you do not need to install .NET.
+
+   Put it somewhere you will not move it from later. The firewall permission and "Start with Windows" are tied to where the exe is, so moving it means setting them up again. To update, overwrite the same folder.
+
+   The exe is not code-signed, so SmartScreen may ask you to confirm the first time.
+
+   To build from source instead, run the following. To get one folder that includes .NET, use `tools\publish.ps1` (section 6).
 
    ```powershell
    dotnet build pc\TabSpan.sln -c Release
    ```
 
-   This produces `pc\src\TabSpan.App\bin\Release\net10.0-windows10.0.22621.0\win-x64\TabSpan.App.exe`. To get one folder that includes .NET, use `tools\publish.ps1` (section 6).
-2. Download `TabSpan-<version>-android.apk` from the GitHub release and install it on the device.
+   This produces `pc\src\TabSpan.App\bin\Release\net10.0-windows10.0.22621.0\win-x64\TabSpan.App.exe`.
+2. Download `TabSpan-<version>-android.apk` from the same release and install it on the device.
 
    ```powershell
    adb install -r TabSpan-<version>-android.apk

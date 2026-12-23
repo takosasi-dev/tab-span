@@ -23,9 +23,16 @@ if (-not $SkipPc) {
         & dotnet publish (Join-Path $root "pc\src\$proj\$proj.csproj") -c Release -r win-x64 --self-contained true -o $folder -nologo -v q
         if ($LASTEXITCODE -ne 0) { throw "$proj の publish に失敗しました" }
     }
+    # CsWin32 を使う 2 つの .pdb には、自動で作られたソースが Microsoft の API の説明文(Windows SDK のライセンス)ごと入る。配る物から外す(ほかの .pdb は、ログに行番号を出すために残す)
+    Remove-Item (Join-Path $folder 'TabSpan.Platform.pdb'), (Join-Path $folder 'TabSpan.Probe.pdb')
     foreach ($doc in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md', 'README.en.md') {
         Copy-Item (Join-Path $root $doc) $folder
     }
+    # ライセンスの本文。.NET のランタイムが取り込んでいる物の告知は、同梱した版のパッケージから写す(無ければ止まる)
+    Copy-Item -Recurse (Join-Path $root 'licenses') $folder
+    $runtime = (Get-Content -Raw (Join-Path $folder 'TabSpan.App.runtimeconfig.json') | ConvertFrom-Json).runtimeOptions.includedFrameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' }
+    $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+    Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64\$($runtime.version)\THIRD-PARTY-NOTICES.TXT") (Join-Path $folder 'licenses\dotnet-THIRD-PARTY-NOTICES.txt')
     $zip = Join-Path $dist "$name.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

@@ -119,6 +119,7 @@ public class MessagesTests
         var ack = Messages.FromJson<HelloAckMsg>(U(json));
         Assert.Null(ack.Reason);
         Assert.Equal("busy", Messages.FromJson<HelloAckMsg>(U(json.Replace("\"ok\":true", "\"ok\":false,\"reason\":\"busy\"", StringComparison.Ordinal))).Reason);
+        Assert.Equal(json[..^1] + ",\"port\":50000}", Encoding.UTF8.GetString(Messages.ToJson(ack with { Port = 50000 })));
     }
 
     [Fact]

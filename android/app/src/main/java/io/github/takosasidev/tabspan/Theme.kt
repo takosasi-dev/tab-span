@@ -1,5 +1,5 @@
 // 端末側の見た目: 「夜の青緑」の固定の暗い配色(仕様書 D-19。端末の壁紙の色は使わない)と文字・角の丸み。
-// 色の値は INTERFACES-ui.md の表と PC 側で同じ。M3 の部品が読む役(surfaceContainer* など)は全部この表から埋める
+// 色の値は PC 側(Theme.xaml)と同じ。M3 の部品が読む役(surfaceContainer* など)は全部この値から埋める
 // (埋め忘れた役は M3 の紫の既定に落ちるため)。
 package io.github.takosasidev.tabspan
 

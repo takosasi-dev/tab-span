@@ -53,14 +53,20 @@ TabSpan は、設定で指定した場所 → PATH → winget の既定の場所
 
 ## 3. 入れる
 
-1. PC 側をビルドします(ビルド済みの exe は、まだ配っていません)。
+1. GitHub の [Releases](https://github.com/takosasi-dev/tab-span/releases) から `TabSpan-<版>-win-x64.zip` を取り、展開します。中の `TabSpan.App.exe` が本体です。.NET 10 のランタイムごと入っているので、.NET を入れなくても動きます。
+
+   置き場所は、後で動かさない所にします。ファイアウォールの許可と「Windows の起動時に開始」は exe の場所に付くので、動かすとやり直しになります。新しい版は、同じフォルダに上書きします。
+
+   署名していない exe なので、最初の起動で SmartScreen の確認が出ることがあります。
+
+   ソースからビルドするときは、次のとおりです。.NET ごと 1 つのフォルダにまとめたいときは `tools\publish.ps1` を使います(下の 6)。
 
    ```powershell
    dotnet build pc\TabSpan.sln -c Release
    ```
 
-   `pc\src\TabSpan.App\bin\Release\net10.0-windows10.0.22621.0\win-x64\TabSpan.App.exe` ができます。.NET ごと 1 つのフォルダにまとめたいときは `tools\publish.ps1` を使います(下の 6)。
-2. GitHub の Release から `TabSpan-<版>-android.apk` を取り、端末に入れます。
+   `pc\src\TabSpan.App\bin\Release\net10.0-windows10.0.22621.0\win-x64\TabSpan.App.exe` ができます。
+2. 同じ Release から `TabSpan-<版>-android.apk` を取り、端末に入れます。
 
    ```powershell
    adb install -r TabSpan-<版>-android.apk

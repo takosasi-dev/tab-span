@@ -7,15 +7,15 @@ Software to turn an Android device into an extended monitor for a Windows PC (wo
 English | [日本語](README.md)
 
 > [!IMPORTANT]
-> **Work in progress.** Phases 1 to 5 are in, but the PC windows, LAN and the virtual display have not yet been run and checked by the author.
+> **Work in progress.** Phases 1 to 5 are in, and versions up to v0.4.0 mirrored a screen over USB and LAN on the author's PC and a dtab d-01J (Android 7.0). v0.4.1 reworks how the two sides reconnect after a drop. That rework has been checked with automated tests and an Android 7.0 emulator, but not yet on real hardware.
 
 ## Contents
 
 - [What it will be](#what-it-will-be)
 - [Status](#status)
 - [What the measurements showed](#what-the-measurements-showed)
-- [Screenshot](#screenshot)
-- [Trying the app (v0.3.0)](#trying-the-app-v030)
+- [Screenshots](#screenshots)
+- [Trying the app (v0.4.1)](#trying-the-app-v041)
 - [Getting started](#getting-started)
 - [Using the probes](#using-the-probes)
 - [Building from source](#building-from-source)
@@ -50,17 +50,17 @@ Design rules:
 
 ## Status
 
-The latest release is [v0.3.0](https://github.com/takosasi-dev/tab-span/releases/tag/v0.3.0) (pre-release). It shows a PC monitor on the device over USB or LAN (mirroring and extending), and you can operate the PC by touching the device. The only device it has been checked on is a dtab d-01J (Android 7.0).
+The latest release is [v0.4.1](https://github.com/takosasi-dev/tab-span/releases/tag/v0.4.1) (pre-release). It shows a PC monitor on the device over USB or LAN (mirroring and extending), and you can operate the PC by touching the device. The only device it has been checked on is a dtab d-01J (Android 7.0).
 
 | Phase | What | State |
 |---|---|---|
 | 0 | Measurements and baseline (probes) | Partly done (breakdown below) |
 | 1 | Connection: TLS, pairing, device list, adb reverse | Implemented. Pairing and connecting worked on a dtab d-01J |
-| 2 | Video over USB: capture, encode, send, decode and show on the device | Done. Mirroring a real monitor showed up on a dtab d-01J. Virtual display (extending) not checked yet (no driver on the author's PC). No hardware encoder works on the PC yet, so it encodes in software |
+| 2 | Video over USB: capture, encode, send, decode and show on the device | Done. Mirroring a real monitor showed up on a dtab d-01J (1920x1080@60). Extending (showing a virtual display) has not been checked on real hardware yet. No hardware encoder can be opened on the author's PC (ffmpeg's `h264_nvenc` fails too), so it encodes in software |
 | 3 | Touch | Done. Checked on a dtab d-01J that touch points arrive converted to the right PC screen coordinates (checked without injecting). Operating the PC for real, and two fingers, are still to be checked by the author |
-| 4 | LAN, discovery, detaching and attaching the virtual display | Done (automated tests). LAN and detach/attach not checked on real hardware yet |
-| 5 | Resident app and finished windows: tray, settings, diagnostics, single instance, start with Windows, English UI | Done (automated tests and a windowless startup check). The windows have not been looked at yet |
-| 6 | Release package and measurements | Partly done: setup guides ([English](docs/setup.en.md), [日本語](docs/setup.ja.md)), [signing](docs/signing.md), `tools\publish.ps1`, [measurements](docs/measurements.md) (mostly not measured yet). Screenshots to do |
+| 4 | LAN, discovery, detaching and attaching the virtual display | Done. Connecting over LAN and the buttons that attach and detach the virtual display worked on the author's PC and a dtab d-01J. Detaching by itself after a disconnect is not checked yet |
+| 5 | Resident app and finished windows: tray, settings, diagnostics, single instance, start with Windows, English UI | Done. The author ran it as a tray app on a real PC up to the point where the device connected and showed the screen. The English UI has only been checked without showing a window |
+| 6 | Release package and measurements | Partly done: setup guides ([English](docs/setup.en.md), [日本語](docs/setup.ja.md)), [signing](docs/signing.md), `tools\publish.ps1`, [measurements](docs/measurements.md) (mostly not measured yet) |
 
 Phase 0 breakdown:
 
@@ -71,14 +71,14 @@ Phase 0 breakdown:
 | Monitor list (`monitors`) and screen capture (`capture`) | Done (run) |
 | H.264 encoder list (`encoders`) | Done (run) |
 | Encoding (`encode`) with a software encoder | Done (run) |
-| Encoding (`encode`) with a hardware encoder | To do (not working yet) |
+| Encoding (`encode`) with a hardware encoder | Not available on the author's PC (see Phase 2 above) |
 | adb check (`adb`) | Done (run) |
 | TLS from the device to the PC (`tls` and the device's "TLS のテスト") | Done (connected) |
 | Device decoder survey and decode test | Done (run on a dtab d-01J) |
-| Detaching and attaching monitors (`detach` / `attach`) | To do |
+| Detaching and attaching monitors (`detach` / `attach`) | To do (the app's buttons worked) |
 | Touch injection (`touch`) | To do |
 | Measuring latency by photographing `clock` | To do |
-| Trying a virtual display | To do |
+| Trying a virtual display | Attaching and detaching worked. Showing it on the device is to do |
 | Comparison with spacedesk | To do |
 
 ## What the measurements showed
@@ -89,7 +89,8 @@ The device is a dtab d-01J (Android 7.0).
 - **TLS**: the device connected to the PC's `tls` over USB (`adb reverse`) with TLS 1.2 (ECDHE-ECDSA, AES-256-GCM).
 - **Decoding**: the device's hardware decoder (`OMX.IMG.MSVDX.Decoder.AVC`) decoded every size tried, 1280x720 to 2560x1600 at 30 fps and 60 fps, faster than real time. That includes sizes the decoder itself reports as unsupported (1920x1080@60, 1920x1200, 2560x1440, 2560x1600).
 - **Software decoder**: `OMX.google.h264.decoder` managed about 48 fps at 2560x1600, with a delay of 90 to 200 ms.
-- **PC encoding**: no hardware encoder has worked yet. The software encoder took about 2.5 ms per frame at 1920x1080.
+- **PC encoding**: no hardware encoder can be opened on the author's PC (ffmpeg's `h264_nvenc` fails too). The software encoder took about 2.5 ms per frame at 1920x1080.
+- **Reconnecting after a drop** (v0.4.1, Android 7.0 emulator): when only the device side dropped, the picture was back in 2.1 seconds (10.4 seconds in v0.4.0). When the PC froze, the device noticed in 5.2 to 5.5 seconds (v0.4.0 still showed the frozen picture after 14 seconds).
 
 Hardware decoder results (decoding to a Surface; synthetic video at 8 Mbps):
 
@@ -107,26 +108,32 @@ Hardware decoder results (decoding to a Surface; synthetic video at 8 Mbps):
 
 These are results from one device with synthetic video. Other devices, or real desktop content, will differ.
 
-## Screenshot
+## Screenshots
+
+| PC: main window | Device: home |
+|---|---|
+| ![The PC window: the state and the device name at the top, then the list of screens to show and the Add device button](docs/images/pc-main.en.png) | ![The device's home screen: a paired PC and the Add PC button](docs/images/tablet-home.en.png) |
+
+The names and numbers shown are made up.
 
 The Android probe open on a dtab d-01J. When it starts, it surveys the device and its decoders on its own.
 
 <img src="docs/images/android-probe.png" alt="The Android probe screen: a port field and the TLS test and decode test buttons at the top, and the device and decoder survey below" width="360">
 
-## Trying the app (v0.3.0)
+## Trying the app (v0.4.1)
 
 It shows a PC monitor on the device over USB or LAN, and you can operate the PC by touching the device. Choosing a real monitor mirrors it; choosing a virtual display (Virtual Display Driver) extends the desktop.
 
 > [!WARNING]
-> In v0.3.0, the PC windows (tray, settings, diagnostics, getting started), LAN, and attaching and detaching the virtual display have not yet been run and checked by the author. They have automated tests and a startup check that runs without showing a window. Video and touch over USB were checked with the windowless `TabSpan.Probe serve` and a dtab d-01J.
+> What has worked on the author's PC and a dtab d-01J, with versions up to v0.4.0: mirroring over USB (1920x1080@60), connecting over LAN, the buttons that attach and detach the virtual display, and disconnecting from the device's menu. The reconnection fixes in v0.4.1 have been checked with automated tests and an Android 7.0 emulator only. Extending onto a virtual display, detaching it by itself after a disconnect, and two-finger touch have not been checked on real hardware yet.
 
 The full setup steps are in [docs/setup.en.md](docs/setup.en.md).
 
 ### Short version
 
-1. Build the PC side (`dotnet build pc\TabSpan.sln -c Release`). To get one folder that includes .NET, use `tools\publish.ps1`. Prebuilt PC files are not distributed (the redistribution terms of the Windows SDK DLLs placed next to the exe have not been fully checked yet).
-2. Download `TabSpan-v0.3.0-android.apk` from the [v0.3.0 release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.3.0) and install it (`adb install -r TabSpan-v0.3.0-android.apk`). The APK is **a stopgap signed with the debug key** ([docs/signing.md](docs/signing.md)).
-3. Connect the device by USB and start `TabSpan.App.exe` on the PC (no administrator rights needed).
+1. Download `TabSpan-v0.4.1-win-x64.zip` from the [v0.4.1 release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.4.1) and extract it somewhere you will not move it from later (the firewall permission and the "start with Windows" setting are tied to where the exe is). It includes the .NET 10 runtime, so you do not need to install .NET.
+2. Download `TabSpan-v0.4.1-android.apk` from the same release and install it (`adb install -r TabSpan-v0.4.1-android.apk`). The APK is **a stopgap signed with the debug key** ([docs/signing.md](docs/signing.md)).
+3. Connect the device by USB and start `TabSpan.App.exe` on the PC (no administrator rights needed). The exe is not code-signed, so SmartScreen may ask you to confirm.
 4. Choose the screen to show, press "Add device", then press "Add PC" in TabSpan on the device. If both 6-digit numbers match, press "Allow" on the PC.
 
 After that, opening TabSpan on the device connects by itself, trying USB (127.0.0.1), then the last address, then an address you typed, then LAN discovery.
@@ -194,7 +201,7 @@ Android 7.0 or later.
 
 ### Get the PC probe
 
-The PC probe is not distributed as a binary, because the redistribution terms of the Windows SDK DLLs that ship next to the exe have not been checked yet. [Build it from source](#building-from-source).
+The PC probe (`TabSpan.Probe.exe`) is in `TabSpan-v0.4.1-win-x64.zip` on the [v0.4.1 release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.4.1), next to the app. You can also [build it from source](#building-from-source).
 
 ## Using the probes
 
@@ -328,8 +335,8 @@ The APKs end up at `android\app\build\outputs\apk\debug\app-debug.apk` (the app)
 
 ## Manual
 
-A user manual (PDF, Japanese only) covering both the PC and the device, with steps and screenshots, is attached to the [Releases](https://github.com/takosasi-dev/tab-span/releases). Its source is in [`docs/manual/`](docs/manual/).
+A manual for the measurement tools (the probes; PDF, Japanese only), with steps and screenshots, is attached to the [v0.3.0 release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.3.0). The manual's source is in [`docs/manual/`](docs/manual/). The app itself is covered by this README and the [setup guide](docs/setup.en.md).
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Third-party licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+MIT ([LICENSE](LICENSE)). Third-party licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), with the full texts in [licenses/](licenses/).

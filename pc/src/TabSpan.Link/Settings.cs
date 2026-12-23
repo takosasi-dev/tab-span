@@ -73,7 +73,7 @@ public sealed class SettingsStore(string path, IClock clock)
         Settings? loaded;
         try
         {
-            loaded = JsonSerializer.Deserialize<Settings>(File.ReadAllBytes(path), Options);
+            loaded = JsonSerializer.Deserialize<Settings>(AtomicFile.Read(path, File.ReadAllBytes), Options);
         }
         catch (JsonException)
         {

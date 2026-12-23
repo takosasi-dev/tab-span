@@ -90,7 +90,7 @@ class Connector private constructor(context: Context) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val screenInfo = landscapeScreen(context)
     private val main = Handler(Looper.getMainLooper())
-    /** 送り(Stats・RequestKeyframe・Bye)と 1 秒の刻みを受け持つ。 */
+    /** 1 秒の刻みと、RequestKeyframe の間引きを受け持つ(送りは接続ごとの LinkSocket の待ち行列)。 */
     private val worker = Executors.newSingleThreadScheduledExecutor()
     private val decoder = VideoDecoder { requestKeyframe() }
     private val decoderInfo by lazy { readDecoderInfo() }
@@ -293,9 +293,9 @@ class Connector private constructor(context: Context) {
         when (a.route) {
             Route.USB -> Opened(LinkSocket.connect(a.port, pcs.map { it.fingerprint }.toSet(), SILENCE_MS), null, a.port)
             Route.LAST, Route.MANUAL -> {
-                val pc = pcs.first { it.pcInstanceId == a.pcInstanceId }
+                val keys = pcs.filter { it.pcInstanceId in a.owners }.map { it.fingerprint }.toSet()
                 val host = InetAddress.getByAddress(Ipv4.parse(a.host!!))
-                Opened(LinkSocket.connect(a.port, setOf(pc.fingerprint), SILENCE_MS, host), a.host, a.port)
+                Opened(LinkSocket.connect(a.port, keys, SILENCE_MS, host), a.host, a.port)
             }
             Route.DISCOVER -> Discovery.search(a.port, store.deviceId, pcs.map { it.pcInstanceId }.toSet()) { alive(my) }?.let { f ->
                 val pc = pcs.first { it.pcInstanceId == f.pcInstanceId }
@@ -331,10 +331,7 @@ class Connector private constructor(context: Context) {
                         if (!ack.ok) return refused(ack.reason, ack.appVersion, pc, streamed)
                         streamed = true
                         streaming = true
-                        // 名前と、LAN でつながったアドレス(前回のアドレスとして PC ごとに覚える)とポート
-                        if (ack.pcName != pc.pcName || opened.port != pc.port || (opened.lanHost != null && opened.lanHost != pc.lastHost)) {
-                            store.update(pc.pcInstanceId) { it.copy(pcName = ack.pcName, port = opened.port, lastHost = opened.lanHost ?: it.lastHost) }
-                        }
+                        if (pc.after(ack, opened.lanHost, opened.port) != pc) store.update(pc.pcInstanceId) { it.after(ack, opened.lanHost, opened.port) }
                         AppLog.i("session started (${if (opened.lanHost == null) "USB" else "LAN ${opened.lanHost}"})")
                         tick = startTick(my, sock)
                         main.post { if (alive(my)) touch.cancelAll() } // 前の接続で触れていた指を忘れる
@@ -356,7 +353,7 @@ class Connector private constructor(context: Context) {
                         val v = Messages.parseVideoFrame(frame.payload)
                         decoder.queue(v.seq, v.key, v.payload, v.dataOffset, v.dataLength, arriveUs)
                     }
-                    MessageType.PING -> sock.send(MessageType.PONG, Messages.pong(Messages.parsePing(frame.payload), nowUs()))
+                    MessageType.PING -> sock.post(MessageType.PONG, Messages.pong(Messages.parsePing(frame.payload), nowUs()))
                     MessageType.BYE -> return refused(Messages.parseReason(frame.payload).reason, null, pc, streamed)
                     MessageType.NOTICE -> {
                         val n = Messages.parseNotice(frame.payload)
@@ -429,15 +426,11 @@ class Connector private constructor(context: Context) {
         }
         return worker.scheduleWithFixedDelay({
             val s = decoder.takeStats()
-            try {
-                sock.send(
-                    MessageType.STATS,
-                    Messages.toJson(StatsMsg(s.decoded, s.dropped, s.decoderErrors, s.frames.map { FrameTiming(it[0], it[1], it[2]) })),
-                )
-                if (keyPending) sendKeyRequest()
-            } catch (e: Exception) {
-                // 切れたら読みの側が気づいて片付ける
-            }
+            sock.post(
+                MessageType.STATS,
+                Messages.toJson(StatsMsg(s.decoded, s.dropped, s.decoderErrors, s.frames.map { FrameTiming(it[0], it[1], it[2]) })),
+            )
+            if (keyPending) sendKeyRequest()
             droppedTotal += s.dropped
             val delays = s.frames.map { it[2] - it[1] }.sorted()
             val p50 = if (delays.isEmpty()) 0 else (delays[delays.size / 2] / 1000).toInt()
@@ -446,7 +439,7 @@ class Connector private constructor(context: Context) {
         }, 1, 1, TimeUnit.SECONDS)
     }
 
-    /** デコーダーのスレッドから呼ばれる。送りは worker で、1 秒に 1 回まで(多い分は次の刻みに回す)。 */
+    /** デコーダーのスレッドから呼ばれる。頼むのは 1 秒に 1 回まで(多い分は次の刻みに回す)。 */
     private fun requestKeyframe() {
         worker.execute { if (streaming) sendKeyRequest() }
     }
@@ -459,11 +452,7 @@ class Connector private constructor(context: Context) {
         }
         keyPending = false
         lastKeyRequestMs = now
-        try {
-            socket?.send(MessageType.REQUEST_KEYFRAME)
-        } catch (e: Exception) {
-            // 切れたら読みの側が気づく
-        }
+        socket?.post(MessageType.REQUEST_KEYFRAME)
     }
 
     // ---- タッチ(メインスレッドから) ----
@@ -472,17 +461,8 @@ class Connector private constructor(context: Context) {
     private fun releaseTouches() = sendTouch(touch.cancelAll())
 
     private fun sendTouch(contacts: List<TouchMapper.Contact>) {
-        if (contacts.isEmpty()) return
-        val payload = TouchMapper.encode(contacts)
-        worker.execute {
-            if (streaming) {
-                try {
-                    socket?.send(MessageType.TOUCH, payload)
-                } catch (e: Exception) {
-                    // 切れたら読みの側が気づく
-                }
-            }
-        }
+        if (contacts.isEmpty() || !streaming) return
+        socket?.post(MessageType.TOUCH, TouchMapper.encode(contacts))
     }
 
     // ---- ペアリング ----
@@ -570,23 +550,14 @@ class Connector private constructor(context: Context) {
         val my = ++gen
         val cancels = touch.cancelAll()
         decoder.stop()
-        val s = socket
-        val wasStreaming = streaming
+        val last = ArrayList<Pair<Int, ByteArray>>()
+        if (streaming) {
+            if (cancels.isNotEmpty()) last += MessageType.TOUCH to TouchMapper.encode(cancels)
+            last += MessageType.BYE to Messages.toJson(ReasonMsg("user"))
+        }
+        socket?.finish(last)
         socket = null
         streaming = false
-        if (s != null) {
-            worker.execute {
-                if (wasStreaming) {
-                    try {
-                        if (cancels.isNotEmpty()) s.send(MessageType.TOUCH, TouchMapper.encode(cancels))
-                        s.send(MessageType.BYE, Messages.toJson(ReasonMsg("user")))
-                    } catch (e: Exception) {
-                        // もう切れている
-                    }
-                }
-                s.close()
-            }
-        }
         return my
     }
 

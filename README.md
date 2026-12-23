@@ -7,7 +7,7 @@ Android の端末を、Windows PC の拡張モニターにするソフト(開発
 [English](README.en.md) | 日本語
 
 > [!IMPORTANT]
-> **開発中です。** 機能は Phase 1〜5 までそろいましたが、PC の画面・LAN・仮想ディスプレイは、作者の手元でまだ動かして確かめていません。
+> **開発中です。** 機能は Phase 1〜5 までそろい、v0.4.0 までの版は、作者の PC と dtab d-01J(Android 7.0)で、USB と LAN からの複製が動きました。v0.4.1 は、切れてからのつなぎ直しを大きく直した版です。直した後の物は、自動テストと Android 7.0 のエミュレーターで確かめた所までで、実機ではまだ動かしていません。
 
 ## 目次
 
@@ -15,7 +15,7 @@ Android の端末を、Windows PC の拡張モニターにするソフト(開発
 - [いまの状況](#いまの状況)
 - [測定でわかったこと](#測定でわかったこと)
 - [画面](#画面)
-- [本体を試す(v0.3.0)](#本体を試すv030)
+- [本体を試す(v0.4.1)](#本体を試すv041)
 - [はじめ方](#はじめ方)
 - [測定用ツールの使い方](#測定用ツールの使い方)
 - [ソースからビルド](#ソースからビルド)
@@ -50,17 +50,17 @@ flowchart LR
 
 ## いまの状況
 
-最新は [v0.3.0](https://github.com/takosasi-dev/tab-span/releases/tag/v0.3.0)(プレリリース)です。PC のモニターを USB か LAN で端末に映し(複製と拡張)、端末のタッチで PC を操作できます。確かめた端末は dtab d-01J(Android 7.0)だけです。
+最新は [v0.4.1](https://github.com/takosasi-dev/tab-span/releases/tag/v0.4.1)(プレリリース)です。PC のモニターを USB か LAN で端末に映し(複製と拡張)、端末のタッチで PC を操作できます。確かめた端末は dtab d-01J(Android 7.0)だけです。
 
 | Phase | 中身 | 状態 |
 |---|---|---|
 | 0 | 測定と基準取り(Probe) | 一部済み(下の内訳) |
 | 1 | 接続: TLS・ペアリング・端末の台帳・adb の reverse | 実装済み。dtab d-01J でペアリングと接続が通った |
-| 2 | 映像(USB): 取り込み・圧縮・送信・端末での復号と表示 | 実装済み。実在のモニターの複製は dtab d-01J で映った。仮想ディスプレイ(拡張)は未確認(作者の PC にドライバが無い)。PC のハードウェアのエンコーダーはまだ通らず、ソフトウェアで圧縮している |
+| 2 | 映像(USB): 取り込み・圧縮・送信・端末での復号と表示 | 実装済み。実在のモニターの複製は dtab d-01J で映った(1920x1080@60)。仮想ディスプレイを映す拡張は、まだ実機で確かめていない。作者の PC ではハードウェアのエンコーダーが使えない(ffmpeg の `h264_nvenc` も開けない)ので、ソフトウェアで圧縮している |
 | 3 | タッチ | 実装済み。dtab d-01J から、触った位置が PC の画面の座標に正しく直って届くことを確かめた(注入はせずに確かめた)。PC で実際に操作する確かめと、2 本指は作者の手元で待ち |
-| 4 | LAN・探索・仮想ディスプレイの取り外しと取り付け | 実装済み(自動テストまで)。LAN と取り外し・取り付けは実機で未確認 |
-| 5 | 常駐と画面の仕上げ: トレイ・設定・診断・多重起動の防止・自動起動・英語の画面 | 実装済み(自動テストと、窓を出さない起動の確かめまで)。画面の見た目は未確認 |
-| 6 | 公開の一式と測定 | 一部済み。導入手順([日本語](docs/setup.ja.md)・[English](docs/setup.en.md))、[署名の手順](docs/signing.md)、`tools\publish.ps1`、[測定の記録](docs/measurements.md)(多くは未測定)。スクリーンショットはこれから |
+| 4 | LAN・探索・仮想ディスプレイの取り外しと取り付け | 実装済み。LAN での接続と、仮想ディスプレイを付ける・外すボタンは、作者の PC と dtab d-01J で動いた。切れた後に自動で外す所は未確認 |
+| 5 | 常駐と画面の仕上げ: トレイ・設定・診断・多重起動の防止・自動起動・英語の画面 | 実装済み。作者の PC で常駐させて、端末がつながって映る所まで見た。英語の画面は、窓を出さない確かめまで |
+| 6 | 公開の一式と測定 | 一部済み。導入手順([日本語](docs/setup.ja.md)・[English](docs/setup.en.md))、[署名の手順](docs/signing.md)、`tools\publish.ps1`、[測定の記録](docs/measurements.md)(多くは未測定) |
 
 Phase 0 の内訳:
 
@@ -71,14 +71,14 @@ Phase 0 の内訳:
 | モニターの一覧(`monitors`)・画面の取り込み(`capture`) | 済み(実行した) |
 | H.264 のエンコーダーの一覧(`encoders`) | 済み(実行した) |
 | 圧縮(`encode`)のソフトウェアのエンコーダー | 済み(実行した) |
-| 圧縮(`encode`)のハードウェアのエンコーダー | これから(まだ通っていない) |
+| 圧縮(`encode`)のハードウェアのエンコーダー | 作者の PC では使えない(上の Phase 2) |
 | adb の確認(`adb`) | 済み(実行した) |
 | 端末から PC への TLS の接続(`tls` と端末の「TLS のテスト」) | 済み(つながった) |
 | 端末のデコーダーの調べ物と復号のテスト | 済み(dtab d-01J で実行した) |
-| モニターの取り外し・取り付け(`detach` / `attach`) | これから |
+| モニターの取り外し・取り付け(`detach` / `attach`) | これから(本体のボタンでは動いた) |
 | タッチの注入(`touch`) | これから |
 | 時計(`clock`)を撮影して遅延を測る | これから |
-| 仮想ディスプレイでの試し | これから |
+| 仮想ディスプレイでの試し | 付け外しは動いた。端末に映すのはこれから |
 | spacedesk との比べ | これから |
 
 ## 測定でわかったこと
@@ -89,7 +89,8 @@ Phase 0 の内訳:
 - **TLS**: 端末から USB(`adb reverse`)経由で PC の `tls` へ、TLS 1.2(ECDHE-ECDSA、AES-256-GCM)でつながりました。
 - **復号**: 端末のハードウェアのデコーダー(`OMX.IMG.MSVDX.Decoder.AVC`)は、試した 1280x720〜2560x1600 の 30 fps と 60 fps を全部、実時間より速く復号できました。デコーダー自身の申告では「不可」だった大きさ(1920x1080@60、1920x1200、2560x1440、2560x1600)も含みます。
 - **ソフトウェアのデコーダー**: `OMX.google.h264.decoder` は 2560x1600 で約 48 fps、遅れは 90〜200 ms でした。
-- **PC の圧縮**: ハードウェアのエンコーダーは、まだ通っていません。ソフトウェアのエンコーダーでは、1920x1080 で 1 枚あたり約 2.5 ms でした。
+- **PC の圧縮**: 作者の PC では、ハードウェアのエンコーダーが使えません(ffmpeg の `h264_nvenc` でも開けませんでした)。ソフトウェアのエンコーダーでは、1920x1080 で 1 枚あたり約 2.5 ms でした。
+- **切れてからのつなぎ直し**(v0.4.1、Android 7.0 のエミュレーター): 端末の側だけが切れたとき、2.1 秒でまた映りました(v0.4.0 は 10.4 秒)。PC が固まったときは、端末が 5.2〜5.5 秒で気づきました(v0.4.0 は 14 秒待っても、止まった絵のままでした)。
 
 ハードウェアのデコーダーの実測(Surface へ復号。合成の映像・8 Mbps):
 
@@ -109,24 +110,30 @@ Phase 0 の内訳:
 
 ## 画面
 
+| PC: メイン | 端末: ホーム |
+|---|---|
+| ![PC の窓。上に「映しています」の状態と端末の名前、その下に映す画面の一覧と、端末を追加のボタン](docs/images/pc-main.ja.png) | ![端末のホーム。ペアリングした PC の行と、PC を追加のボタン](docs/images/tablet-home.ja.png) |
+
+写っている名前と番号は、どれも見本です。
+
 Android の probe を dtab d-01J で開いたところです。起動すると、端末とデコーダーの調べ物が自動で始まります。
 
 <img src="docs/images/android-probe.png" alt="Android の probe の画面。上にポートの欄と「TLS のテスト」「復号のテスト」のボタン、下に端末とデコーダーの調べ物の結果が並ぶ" width="360">
 
-## 本体を試す(v0.3.0)
+## 本体を試す(v0.4.1)
 
 PC のモニターを USB か LAN で端末に映し、端末のタッチで PC を操作します。実在のモニターを選ぶと複製、仮想ディスプレイ(Virtual Display Driver)を選ぶと拡張になります。
 
 > [!WARNING]
-> v0.3.0 の PC の画面(トレイ・設定・診断・はじめに)と、LAN・仮想ディスプレイの取り付けと取り外しは、作者の手元でまだ動かして確かめていません。自動テストと、窓を出さない起動の確かめまでです。USB での映像とタッチは、窓なしの `TabSpan.Probe serve` と dtab d-01J で確かめました。
+> 作者の PC と dtab d-01J で動いたのは、v0.4.0 までの版の、USB での複製(1920x1080@60)、LAN での接続、仮想ディスプレイを付ける・外すボタン、端末のメニューからの切断です。v0.4.1 で直したつなぎ直しは、自動テストと Android 7.0 のエミュレーターで確かめた所までです。仮想ディスプレイを映す拡張、切れた後に自動で外す所、2 本指のタッチは、まだ実機で確かめていません。
 
 入れ方の詳しい手順は [docs/setup.ja.md](docs/setup.ja.md) にあります。
 
 ### 短い手順
 
-1. PC 側をビルドします(`dotnet build pc\TabSpan.sln -c Release`)。.NET 同梱のフォルダにまとめるなら `tools\publish.ps1`。PC 側はビルド済みの物を配っていません(exe の隣に入る Windows SDK の DLL の再配布の条件を、まだ確かめ終えていないため)。
-2. [v0.3.0 の Release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.3.0) から `TabSpan-v0.3.0-android.apk` を取り、端末に入れます(`adb install -r TabSpan-v0.3.0-android.apk`)。APK は **debug の鍵で署名した仮の物** です([docs/signing.md](docs/signing.md))。
-3. 端末を USB でつなぎ、PC で `TabSpan.App.exe` を起動します(管理者は要りません)。
+1. [v0.4.1 の Release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.4.1) から `TabSpan-v0.4.1-win-x64.zip` を取り、後で動かさない場所に展開します(ファイアウォールの許可と、Windows の起動時に開始する設定が、exe の場所に付くため)。.NET 10 のランタイムごと入っているので、.NET を入れなくても動きます。
+2. 同じ Release から `TabSpan-v0.4.1-android.apk` を取り、端末に入れます(`adb install -r TabSpan-v0.4.1-android.apk`)。APK は **debug の鍵で署名した仮の物** です([docs/signing.md](docs/signing.md))。
+3. 端末を USB でつなぎ、PC で `TabSpan.App.exe` を起動します(管理者は要りません)。署名していない exe なので、SmartScreen の確認が出ることがあります。
 4. 「映す画面」を選び、「端末を追加」を押して、端末の TabSpan で「PC を追加」を押します。両方の 6 桁が同じなら、PC で「許可」を押します。
 
 2 回目からは、端末で TabSpan を開くだけで、USB(127.0.0.1)→ 前回のアドレス → 手で入れたアドレス → LAN の探索の順に試してつながります。
@@ -194,7 +201,7 @@ TabSpan.Probe.exe serve
 
 ### PC の Probe を用意する
 
-PC の Probe はビルド済みの物を配っていません。exe の隣に入る Windows SDK の DLL の再配布の条件を、まだ確かめ終えていないためです。[ソースからビルド](#ソースからビルド)してください。
+PC の Probe(`TabSpan.Probe.exe`)は、[v0.4.1 の Release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.4.1) の `TabSpan-v0.4.1-win-x64.zip` に、本体と一緒に入っています。[ソースからビルド](#ソースからビルド)することもできます。
 
 ## 測定用ツールの使い方
 
@@ -326,8 +333,8 @@ APK は `android\app\build\outputs\apk\debug\app-debug.apk`(本体)と `android\
 
 ## 取扱説明書
 
-PC と端末の使い方を、手順と画面つきでまとめた取扱説明書(PDF、日本語)を、[Releases](https://github.com/takosasi-dev/tab-span/releases) に添付しています。説明書の元は [`docs/manual/`](docs/manual/) にあります。
+測定用ツール(Probe)の使い方を、手順と画面つきでまとめた取扱説明書(PDF、日本語)を、[v0.3.0 の Release](https://github.com/takosasi-dev/tab-span/releases/tag/v0.3.0) に添付しています。本体の使い方は、この README と[導入手順](docs/setup.ja.md)にあります。説明書の元は [`docs/manual/`](docs/manual/) にあります。
 
 ## ライセンス
 
-MIT([LICENSE](LICENSE))。使っているライブラリのライセンスは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にあります。
+MIT([LICENSE](LICENSE))。使っているライブラリのライセンスは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) に、本文は [licenses/](licenses/) にあります。

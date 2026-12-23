@@ -55,6 +55,7 @@
   <data name="Banner_AdbMissing" xml:space="preserve"><value>adb が見つかりません。USB でつなぐには adb が要ります</value></data>
   <data name="Banner_Unauthorized" xml:space="preserve"><value>端末の画面で『USB デバッグを許可しますか』に『許可』を押してください</value></data>
   <data name="Banner_ReverseFailing" xml:space="preserve"><value>端末へのポートの転送(adb reverse)が続けて失敗しています</value></data>
+  <data name="Banner_Hidden" xml:space="preserve"><value>ほかのアプリが UDP の {0} 番を使っているので、端末は LAN からこの PC を見つけられません。USB か、端末にアドレスを入れればつながります</value></data>
   <data name="Banner_SoftwareEncoder" xml:space="preserve"><value>ハードウェアのエンコーダーを使えないため、CPU で圧縮しています。重いときは解像度の上限を下げてください</value></data>
   <data name="Banner_CaptureError" xml:space="preserve"><value>画面を取り込めません({0})</value></data>
   <data name="Banner_NoVirtual" xml:space="preserve"><value>仮想ディスプレイが見つかりません。拡張で使うにはドライバが要ります。複製はこのまま使えます</value></data>

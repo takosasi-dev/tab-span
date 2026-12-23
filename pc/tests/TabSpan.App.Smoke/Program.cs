@@ -137,7 +137,8 @@ internal static partial class Program
         var runKey = new FakeRunKey();
         var adb = new FakeAdb();
         var hotKeys = new FakeHotKeys();
-        var host = new AppHost(runKey, adb, hotKeys.Register, clock);
+        var resume = new FakeResume();
+        var host = new AppHost(runKey, adb, hotKeys.Register, clock, resume.Watch);
         try
         {
             CheckHost(host, paths, runKey, adb, hotKeys, clock);
@@ -155,6 +156,7 @@ internal static partial class Program
 
         Check(adb.Calls.All(c => c.Length == 1 && c[0] == "version"), "adb には version だけを(偽物に)頼む: " + string.Join(" | ", adb.Calls.Select(c => string.Join(' ', c))));
         Check(hotKeys.Live == 0, "閉じたらホットキーを全部外す");
+        CheckRecovery(paths);
     }
 
     /// <summary>一時のデータフォルダ(DataPaths.OverrideVariable の先)に設定・鍵・台帳 2 台を置く。</summary>
@@ -429,6 +431,20 @@ internal static partial class Program
     {
         public List<string[]> Calls { get; } = [];
 
+        /// <summary>真なら、端末が 1 台つながっている adb のふりをする。</summary>
+        public bool Working { get; set; }
+
+        public int Reverses
+        {
+            get
+            {
+                lock (Calls)
+                {
+                    return Calls.Count(c => c.Length == 5 && c[2] == "reverse" && c[3] != "--remove");
+                }
+            }
+        }
+
         public Task<AdbResult> RunAsync(string adbPath, IReadOnlyList<string> args, CancellationToken ct)
         {
             lock (Calls)
@@ -436,7 +452,9 @@ internal static partial class Program
                 Calls.Add([.. args]);
             }
 
-            return Task.FromResult(new AdbResult(1, "")); // version が通らない = 使えない
+            return Task.FromResult(Working
+                ? new AdbResult(0, args[0] == "devices" ? "List of devices attached\nFAKE1\tdevice\n" : "")
+                : new AdbResult(1, "")); // version が通らない = 使えない
         }
     }
 

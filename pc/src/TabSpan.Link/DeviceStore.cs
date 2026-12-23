@@ -25,7 +25,7 @@ public static class DeviceStore
 
         try
         {
-            var entries = JsonSerializer.Deserialize<List<DeviceEntry>>(File.ReadAllBytes(path), Options);
+            var entries = JsonSerializer.Deserialize<List<DeviceEntry>>(AtomicFile.Read(path, File.ReadAllBytes), Options);
             if (entries is not null && entries.All(e => e is { DeviceId: not null, Name: not null, TokenSha256.Length: 64 }))
             {
                 return (entries, null);
